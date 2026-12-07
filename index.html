@@ -1873,6 +1873,7 @@ async function autoSyncReading(pushAfter = true) {
 
     if (remote && remote.local) {
       for (const [k, rv] of Object.entries(remote.local)) {
+        if (k.startsWith("prefs_")) continue;
         const lv = localStorage.getItem(k);
         if (lv === null) {
           localStorage.setItem(k, rv);

@@ -2155,6 +2155,11 @@ applyAppTheme();
 
 (async () => {
   await openDb();
+  const urlApp = new URLSearchParams(location.search).get("app");
+  if (urlApp && !localStorage.getItem("db_app_key")) {
+    localStorage.setItem("db_app_key", urlApp.trim());
+    if (!localStorage.getItem("db_folders")) localStorage.setItem("db_folders", "/e-book 01, /e-book 02");
+  }
   const authed = await handleAuthCallback();
   document.getElementById("chkAutoSync").checked = isAutoSyncOn();
   updateViewToggle();
@@ -2163,6 +2168,8 @@ applyAppTheme();
   await reloadLocalData();
   if (authed) {
     openSyncModal("Dropbox 연결 완료! [목록 동기화]를 눌러 책을 불러오세요.");
+  } else if (urlApp && !localStorage.getItem("db_access_token") && !localStorage.getItem("db_refresh_token")) {
+    openSyncModal("공유 링크로 App Key가 자동 입력되었습니다. [🔑 Dropbox 로그인 연결]을 눌러 주세요.");
   } else {
     autoSyncReading(true);
   }

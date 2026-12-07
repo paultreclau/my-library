@@ -415,6 +415,9 @@
       <button type="button" class="m-btn" id="btnBackupDb">☁️ 기록 Dropbox 백업</button>
       <button type="button" class="m-btn" id="btnRestoreDb">⬇️ 기록 복원</button>
     </div>
+    <div class="m-row" style="margin-bottom:8px;">
+      <button type="button" class="m-btn" id="btnForceReload">🔄 앱 화면 새로고침</button>
+    </div>
     <div class="m-row">
       <button type="button" class="m-btn" id="btnDbDisconnect" style="color:#dc2626;">연결 해제</button>
       <button type="button" class="m-btn" id="btnCloseModal">닫기</button>
@@ -1622,6 +1625,7 @@ document.getElementById("btnImportKey").onclick = async () => {
 };
 document.getElementById("btnBackupDb").onclick = backupReadingToDropbox;
 document.getElementById("btnRestoreDb").onclick = restoreReadingFromDropbox;
+document.getElementById("btnForceReload").onclick = () => { location.replace(location.pathname + "?v=" + Date.now()); };
 document.getElementById("btnDbDisconnect").onclick = () => {
   localStorage.removeItem("db_access_token");
   localStorage.removeItem("db_refresh_token");

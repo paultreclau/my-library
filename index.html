@@ -329,6 +329,7 @@
           <option value="e-book 02">e-book 02</option>
         </select>
         <button type="button" class="btn-sm" id="btnRandom" title="랜덤 섞기" style="padding:4px 9px;font-size:14px;line-height:1.2;">🎲</button>
+        <button type="button" class="btn-sm" id="btnSortAlpha" title="가나다순 정렬" style="padding:5px 9px;font-size:12px;line-height:1.2;">가나다</button>
       </div>
       <span id="resultCount">0권</span>
     </div>
@@ -1669,13 +1670,25 @@ document.getElementById("btnSearch").onclick = () => { state.q = document.getEle
 document.getElementById("searchInp").addEventListener("keydown", e => { if (e.key === "Enter") { state.q = e.target.value.trim(); state.page = 1; renderBooks(); } });
 document.getElementById("extSel").onchange = e => { state.ext = e.target.value; state.page = 1; renderBooks(); };
 document.getElementById("folderSel").onchange = e => { state.folder = e.target.value; state.page = 1; renderBooks(); };
-document.getElementById("btnRandom").onclick = () => { state.sort = "random"; shuffleIds(state.books); state.page = 1; renderBooks(); };
+function updateSortBtns() {
+  const rBtn = document.getElementById("btnRandom");
+  const aBtn = document.getElementById("btnSortAlpha");
+  if (!rBtn || !aBtn) return;
+  const isAlpha = state.sort === "alpha";
+  rBtn.style.background = isAlpha ? "" : "var(--ink)";
+  rBtn.style.color = isAlpha ? "" : "var(--bg)";
+  aBtn.style.background = isAlpha ? "var(--ink)" : "";
+  aBtn.style.color = isAlpha ? "var(--bg)" : "";
+}
+document.getElementById("btnRandom").onclick = () => { state.sort = "random"; shuffleIds(state.books); state.page = 1; updateSortBtns(); renderBooks(); };
+document.getElementById("btnSortAlpha").onclick = () => { state.sort = "alpha"; state.page = 1; updateSortBtns(); renderBooks(); };
 document.getElementById("prevPage").onclick = () => { if (state.page > 1) { state.page--; renderBooks(); } };
 document.getElementById("nextPage").onclick = () => { if (state.page < state.totalPages) { state.page++; renderBooks(); } };
 
 (async () => {
   await openDb();
   const authed = await handleAuthCallback();
+  updateSortBtns();
   await reloadLocalData();
   if (authed) {
     openSyncModal("Dropbox 연결 완료! [목록 동기화]를 눌러 책을 불러오세요.");

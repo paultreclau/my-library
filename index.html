@@ -320,21 +320,23 @@
 
     <div class="chips" id="catChips"></div>
 
-    <div class="sub-controls">
-      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+    <div class="sub-controls" style="flex-direction:column;align-items:stretch;gap:8px;">
+      <div style="display:flex;gap:6px;flex-wrap:nowrap;align-items:center;overflow-x:auto;">
         <select id="extSel"><option value="all">전체 포맷</option></select>
         <select id="folderSel">
           <option value="all">전체 폴더</option>
           <option value="e-book 01">e-book 01</option>
           <option value="e-book 02">e-book 02</option>
         </select>
-        <button type="button" class="btn-sm" id="btnRandom" title="랜덤 섞기" style="padding:4px 9px;font-size:14px;line-height:1.2;">🎲</button>
-        <button type="button" class="btn-sm" id="btnSortAlpha" title="가나다순 정렬" style="padding:5px 9px;font-size:12px;line-height:1.2;">가나다</button>
-        <label style="display:inline-flex;align-items:center;gap:4px;font-size:12px;cursor:pointer;">
+        <button type="button" class="btn-sm" id="btnRandom" title="랜덤 섞기" style="padding:4px 9px;font-size:14px;line-height:1.2;flex-shrink:0;">🎲</button>
+        <button type="button" class="btn-sm" id="btnSortAlpha" title="가나다순 정렬" style="padding:5px 9px;font-size:12px;line-height:1.2;flex-shrink:0;">가나다</button>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;width:100%;">
+        <label style="display:inline-flex;align-items:center;gap:5px;font-size:12.5px;cursor:pointer;">
           <input type="checkbox" id="chkDedup" style="margin:0;accent-color:var(--accent);"> 중복 숨기기
         </label>
+        <span id="resultCount" style="font-weight:700;">0권</span>
       </div>
-      <span id="resultCount">0권</span>
     </div>
 
     <div class="grid" id="bookGrid"></div>

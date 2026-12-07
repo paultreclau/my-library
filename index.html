@@ -1062,16 +1062,21 @@ function paginateText(txt) {
   return pages.length ? pages : ["(빈 문서)"];
 }
 
+function httpHeaderSafeJson(obj) {
+  return JSON.stringify(obj).replace(/[\u007f-\uffff]/g, c => "\\u" + ("0000" + c.charCodeAt(0).toString(16)).slice(-4));
+}
+
 async function fetchBookContent(book) {
   const cached = await dbGet("cache", book.id);
   if (cached && cached.text) return cached;
   const tok = await getValidToken();
   if (!tok) throw new Error("Dropbox 로그인이 만료되었습니다. 상단 동기화에서 다시 연결해 주세요.");
+  const targetPath = (book.id && book.id.startsWith("id:")) ? book.id : (book.path_lower || book.id);
   const res = await fetch("https://content.dropboxapi.com/2/files/download", {
     method: "POST",
     headers: {
       Authorization: "Bearer " + tok,
-      "Dropbox-API-Arg": JSON.stringify({ path: book.path_lower || book.id })
+      "Dropbox-API-Arg": httpHeaderSafeJson({ path: targetPath })
     }
   });
   if (!res.ok) throw new Error("파일 다운로드 실패 (" + res.status + ")");

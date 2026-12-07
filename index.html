@@ -585,6 +585,11 @@
       <button type="button" class="r-btn" data-st="reading">읽는 중</button>
       <button type="button" class="r-btn" data-st="done">완독</button>
       <button type="button" class="r-btn" id="rFavBtn">☆ 즐겨찾기</button>
+      <select id="rFontFam" class="r-btn">
+        <option value="serif">서체: 명조</option>
+        <option value="sans">서체: 고딕</option>
+        <option value="gungseo">서체: 궁서</option>
+      </select>
       <select id="rRating" class="r-btn">
         <option value="0">별점 없음</option>
         <option value="5">★★★★★ (5)</option>
@@ -659,6 +664,7 @@ const state = {
   restoringScroll: false,
   focusMode: true,
   unwrapLines: localStorage.getItem("lib_unwrap") === "1",
+  fontFamily: localStorage.getItem("lib_font_fam") || "serif",
   fontSize: Number(localStorage.getItem("lib_font") || 16),
   themeIdx: Number(localStorage.getItem("lib_theme") || 0)
 };
@@ -1217,19 +1223,32 @@ function renderNotesTab() {
 }
 
 /* Reader */
+const FONT_FAMS = {
+  serif: 'Hahmlet, "AppleMyungjo", "Nanum Myeongjo", Georgia, serif',
+  sans: 'Pretendard, -apple-system, "Apple SD Gothic Neo", sans-serif',
+  gungseo: 'GungSeo, "AppleMyungjo", serif'
+};
+function applyReaderFont() {
+  const b = document.getElementById("rBody");
+  if (b) b.style.fontFamily = FONT_FAMS[state.fontFamily] || FONT_FAMS.serif;
+  const sel = document.getElementById("rFontFam");
+  if (sel) sel.value = state.fontFamily;
+}
 function getBookPrefs(bookId) {
   try {
     const p = JSON.parse(localStorage.getItem(`prefs_${bookId}`) || "null");
     if (p) return {
       fontSize: p.fontSize || state.fontSize,
       themeIdx: p.themeIdx ?? state.themeIdx,
-      unwrapLines: p.unwrapLines ?? (localStorage.getItem("lib_unwrap") === "1")
+      unwrapLines: p.unwrapLines ?? (localStorage.getItem("lib_unwrap") === "1"),
+      fontFamily: p.fontFamily || localStorage.getItem("lib_font_fam") || "serif"
     };
   } catch {}
   return {
     fontSize: Number(localStorage.getItem("lib_font") || 16),
     themeIdx: Number(localStorage.getItem("lib_theme") || 0),
-    unwrapLines: localStorage.getItem("lib_unwrap") === "1"
+    unwrapLines: localStorage.getItem("lib_unwrap") === "1",
+    fontFamily: localStorage.getItem("lib_font_fam") || "serif"
   };
 }
 function saveBookPrefs() {
@@ -1237,7 +1256,8 @@ function saveBookPrefs() {
   localStorage.setItem(`prefs_${state.readerBookId}`, JSON.stringify({
     fontSize: state.fontSize,
     themeIdx: state.themeIdx,
-    unwrapLines: state.unwrapLines
+    unwrapLines: state.unwrapLines,
+    fontFamily: state.fontFamily
   }));
 }
 function unwrapKoreanText(raw) {
@@ -1347,6 +1367,8 @@ async function openReader(bookId, page = 1, openMemo = false) {
   state.fontSize = prefs.fontSize;
   state.themeIdx = prefs.themeIdx;
   state.unwrapLines = prefs.unwrapLines;
+  state.fontFamily = prefs.fontFamily;
+  applyReaderFont();
 
   const reader = document.getElementById("reader");
   reader.className = "reader open " + (state.focusMode ? "focus " : "") + THEMES[state.themeIdx % THEMES.length];
@@ -1653,6 +1675,12 @@ document.getElementById("rFontUp").onclick = () => {
   localStorage.setItem("lib_font", String(state.fontSize));
   saveBookPrefs();
   document.getElementById("rBody").style.fontSize = state.fontSize + "px";
+};
+document.getElementById("rFontFam").onchange = (e) => {
+  state.fontFamily = e.target.value || "serif";
+  localStorage.setItem("lib_font_fam", state.fontFamily);
+  saveBookPrefs();
+  applyReaderFont();
 };
 document.getElementById("rNoteToggle").onclick = () => document.getElementById("rNoteDrawer").classList.toggle("open");
 document.querySelectorAll("#rNoteDrawer [data-st]").forEach(btn => {

@@ -442,6 +442,7 @@
         <button type="button" class="btn-sm" id="btnRandom" title="랜덤 섞기" style="padding:4px 7px;font-size:13px;line-height:1.1;flex-shrink:0;">🎲</button>
         <button type="button" class="btn-sm" id="btnSortAlpha" title="가나다순 정렬" style="padding:4px 7px;font-size:11.5px;line-height:1.2;flex-shrink:0;">가나다</button>
         <button type="button" class="btn-sm" id="btnDedup" title="중복 책 숨기기" style="padding:4px 7px;font-size:11.5px;line-height:1.2;flex-shrink:0;">중복제외</button>
+        <button type="button" class="btn-sm" id="btnLibTrash" title="서재 삭제폴더" style="padding:4px 7px;font-size:11.5px;line-height:1.2;flex-shrink:0;">🗑️</button>
       </div>
       <span id="resultCount" style="font-size:12px;font-weight:700;white-space:nowrap;flex-shrink:0;">0권</span>
     </div>
@@ -705,6 +706,7 @@ const state = {
   noteFilter: "all",
   books: [],
   readingMap: {},
+  libTrash: false,
   randomOrder: [],
   cachedMemos: [],
   readerBookId: null,
@@ -1164,7 +1166,50 @@ function shuffleIds(list) {
   state.randomOrder = arr;
 }
 
+function updateLibTrashBtn() {
+  const btn = document.getElementById("btnLibTrash");
+  if (!btn) return;
+  const cnt = Object.values(state.readingMap).filter(x => x.status === "trash" && x.trash_scope === "library").length;
+  btn.textContent = cnt ? `🗑️ ${cnt}` : "🗑️";
+  btn.style.background = state.libTrash ? "var(--accent)" : "";
+  btn.style.color = state.libTrash ? "#fff" : "";
+  btn.style.borderColor = state.libTrash ? "var(--accent)" : "";
+}
 function renderBooks() {
+  updateLibTrashBtn();
+  const box = document.getElementById("bookContainer");
+  if (state.libTrash) {
+    const tItems = Object.values(state.readingMap)
+      .filter(x => x.status === "trash" && x.trash_scope === "library")
+      .sort((a, b) => (b.updated_at || "").localeCompare(a.updated_at || ""));
+    document.getElementById("resultCount").textContent = `${tItems.length}권`;
+    document.getElementById("pageInfo").textContent = "삭제폴더";
+    if (!tItems.length) {
+      box.innerHTML = `<div class="card"><div class="book-meta">서재 삭제폴더가 비어 있습니다.</div></div>`;
+      return;
+    }
+    box.innerHTML = `<div style="display:flex;justify-content:flex-end;margin-bottom:8px;">
+        <button type="button" class="btn-sm" style="color:#dc2626;border-color:rgba(220,38,38,.4);" onclick="emptyLibTrash()">🗑️ 일괄 완전삭제 (${tItems.length}권)</button>
+      </div><div class="grid">` + tItems.map(it => {
+        const bObj = state.books.find(x => x.id === it.book_id) || { id: it.book_id, title: it.title, ext: it.ext, size: 0, path_display: "" };
+        const m = extractBookMeta(bObj);
+        return `
+        <div class="card">
+          <div class="badges">
+            <span class="pill gray">서재 삭제됨</span>
+            ${m.author ? `<span class="pill orange">${esc(m.author)}</span>` : ""}
+            <span class="pill gray">${esc((it.ext || "").toUpperCase())} · ${esc(m.estPages)}</span>
+          </div>
+          <div class="book-title">${esc(m.title)}</div>
+          <div class="card-foot">
+            <button type="button" class="btn-sm read" onclick="restoreFromTrash('${esc(it.book_id)}')">↩️ 복원</button>
+            <button type="button" class="btn-sm" style="color:#dc2626;" onclick="hardDeleteFromTrash('${esc(it.book_id)}')">❌ 완전삭제</button>
+          </div>
+        </div>`;
+      }).join("") + `</div>`;
+    return;
+  }
+
   let list = state.books.filter(b => {
     const r = state.readingMap[b.id];
     const st = r?.status;
@@ -1217,7 +1262,6 @@ function renderBooks() {
   document.getElementById("resultCount").textContent = `${total.toLocaleString()}권`;
   document.getElementById("pageInfo").textContent = `${state.page} / ${state.totalPages}`;
 
-  const box = document.getElementById("bookContainer");
   if (!items.length) {
     box.innerHTML = `<div class="card"><div class="book-meta">${state.books.length ? "조건에 맞는 이북이 없습니다." : "맨 아래 [🔄 Dropbox 동기화 · 연결 설정]을 눌러 책 목록을 불러와 주세요."}</div></div>`;
     return;
@@ -1400,6 +1444,20 @@ async function hardDeleteFromTrash(bookId) {
   localStorage.removeItem(`scroll_${bookId}`);
   syncAllViews();
 }
+async function emptyLibTrash() {
+  const tItems = Object.values(state.readingMap).filter(x => x.status === "trash" && x.trash_scope === "library");
+  if (!tItems.length) return;
+  if (!confirm(`서재 삭제폴더의 ${tItems.length}권을 일괄 완전삭제할까요? (Dropbox 원본 파일은 유지됩니다)`)) return;
+  for (const it of tItems) {
+    const cur = state.readingMap[it.book_id] || it;
+    const next = { ...cur, status: "hidden", prev_status: "", trash_scope: "", last_page: 1, progress_pct: 0, updated_at: nowKstStr(), updated_ms: Date.now() };
+    state.readingMap[it.book_id] = next;
+    await dbPut("reading", next);
+    localStorage.removeItem(`scroll_${it.book_id}`);
+  }
+  scheduleAutoSync(200);
+  syncAllViews();
+}
 async function emptyTrash() {
   const tItems = Object.values(state.readingMap).filter(x => x.status === "trash");
   if (!tItems.length) return;
@@ -1447,10 +1505,7 @@ function renderFavs() {
       <div class="book-title">${esc(m.title)}</div>
       <div class="card-foot">
         <button type="button" class="btn-sm read" onclick="openReader('${esc(it.book_id)}', ${it.last_page || 1})">📖 바로 읽기</button>
-        <div style="display:flex;gap:5px;">
-          <button type="button" class="btn-sm" data-fav="1" onclick="toggleFav('${esc(it.book_id)}', this)">☆ 해제</button>
-          <button type="button" class="btn-sm" onclick="moveBookToTrash('${esc(it.book_id)}')" title="삭제폴더로 이동">🗑️</button>
-        </div>
+        <button type="button" class="btn-sm" data-fav="1" onclick="toggleFav('${esc(it.book_id)}', this)">☆ 해제</button>
       </div>
     </div>`;
   }).join("");
@@ -2570,6 +2625,10 @@ document.getElementById("btnDedup").onclick = () => {
   localStorage.setItem("lib_dedup", state.dedup ? "1" : "0");
   state.page = 1;
   updateDedupBtn();
+  renderBooks();
+};
+document.getElementById("btnLibTrash").onclick = () => {
+  state.libTrash = !state.libTrash;
   renderBooks();
 };
 document.getElementById("prevPage").onclick = () => { if (state.page > 1) { state.page--; renderBooks(); } };

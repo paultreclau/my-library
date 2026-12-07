@@ -575,9 +575,34 @@
       <button type="button" class="r-btn" id="rBookmarkBtn" title="이 위치 북마크">🔖</button>
       <button type="button" class="r-btn" id="rUnwrapBtn" title="문장 줄바꿈 정리">줄정리</button>
       <button type="button" class="r-btn" id="rTheme">테마</button>
-      <button type="button" class="r-btn" id="rFontDown">A-</button>
-      <button type="button" class="r-btn" id="rFontUp">A+</button>
+      <button type="button" class="r-btn" id="rFontToggle">Aa 서체</button>
       <button type="button" class="r-btn" id="rNoteToggle">📝 메모</button>
+    </div>
+  </div>
+  <div class="r-note-drawer" id="rFontDrawer">
+    <div class="r-note-row" style="justify-content:space-between;">
+      <span style="font-size:12px;font-weight:700;">서체</span>
+      <div style="display:flex;gap:5px;" id="rFamBtns">
+        <button type="button" class="r-btn" data-fam="serif">명조</button>
+        <button type="button" class="r-btn" data-fam="sans">고딕</button>
+        <button type="button" class="r-btn" data-fam="gungseo">궁서</button>
+      </div>
+    </div>
+    <div class="r-note-row" style="justify-content:space-between;">
+      <span style="font-size:12px;font-weight:700;">글씨 크기</span>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <button type="button" class="r-btn" id="rFontDown">A-</button>
+        <span id="rFontVal" style="font-size:12.5px;font-weight:700;min-width:36px;text-align:center;">16px</span>
+        <button type="button" class="r-btn" id="rFontUp">A+</button>
+      </div>
+    </div>
+    <div class="r-note-row" style="justify-content:space-between;margin-bottom:0;">
+      <span style="font-size:12px;font-weight:700;">행간 (줄 간격)</span>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <button type="button" class="r-btn" id="rLhDown">좁게</button>
+        <span id="rLhVal" style="font-size:12.5px;font-weight:700;min-width:36px;text-align:center;">1.85</span>
+        <button type="button" class="r-btn" id="rLhUp">넓게</button>
+      </div>
     </div>
   </div>
   <div class="r-note-drawer" id="rNoteDrawer">
@@ -585,11 +610,6 @@
       <button type="button" class="r-btn" data-st="reading">읽는 중</button>
       <button type="button" class="r-btn" data-st="done">완독</button>
       <button type="button" class="r-btn" id="rFavBtn">☆ 즐겨찾기</button>
-      <select id="rFontFam" class="r-btn">
-        <option value="serif">서체: 명조</option>
-        <option value="sans">서체: 고딕</option>
-        <option value="gungseo">서체: 궁서</option>
-      </select>
       <select id="rRating" class="r-btn">
         <option value="0">별점 없음</option>
         <option value="5">★★★★★ (5)</option>
@@ -666,6 +686,7 @@ const state = {
   unwrapLines: localStorage.getItem("lib_unwrap") === "1",
   fontFamily: localStorage.getItem("lib_font_fam") || "serif",
   fontSize: Number(localStorage.getItem("lib_font") || 16),
+  lineHeight: Number(localStorage.getItem("lib_lh") || 1.85),
   themeIdx: Number(localStorage.getItem("lib_theme") || 0)
 };
 
@@ -1230,15 +1251,28 @@ const FONT_FAMS = {
 };
 function applyReaderFont() {
   const b = document.getElementById("rBody");
-  if (b) b.style.fontFamily = FONT_FAMS[state.fontFamily] || FONT_FAMS.serif;
-  const sel = document.getElementById("rFontFam");
-  if (sel) sel.value = state.fontFamily;
+  if (b) {
+    b.style.fontFamily = FONT_FAMS[state.fontFamily] || FONT_FAMS.serif;
+    b.style.fontSize = state.fontSize + "px";
+    b.style.lineHeight = String(state.lineHeight);
+  }
+  const fv = document.getElementById("rFontVal");
+  if (fv) fv.textContent = state.fontSize + "px";
+  const lv = document.getElementById("rLhVal");
+  if (lv) lv.textContent = state.lineHeight.toFixed(2);
+  document.querySelectorAll("#rFamBtns .r-btn").forEach(btn => {
+    const act = btn.dataset.fam === state.fontFamily;
+    btn.style.background = act ? "var(--accent)" : "";
+    btn.style.color = act ? "#fff" : "";
+    btn.style.borderColor = act ? "var(--accent)" : "";
+  });
 }
 function getBookPrefs(bookId) {
   try {
     const p = JSON.parse(localStorage.getItem(`prefs_${bookId}`) || "null");
     if (p) return {
       fontSize: p.fontSize || state.fontSize,
+      lineHeight: p.lineHeight || state.lineHeight,
       themeIdx: p.themeIdx ?? state.themeIdx,
       unwrapLines: p.unwrapLines ?? (localStorage.getItem("lib_unwrap") === "1"),
       fontFamily: p.fontFamily || localStorage.getItem("lib_font_fam") || "serif"
@@ -1246,6 +1280,7 @@ function getBookPrefs(bookId) {
   } catch {}
   return {
     fontSize: Number(localStorage.getItem("lib_font") || 16),
+    lineHeight: Number(localStorage.getItem("lib_lh") || 1.85),
     themeIdx: Number(localStorage.getItem("lib_theme") || 0),
     unwrapLines: localStorage.getItem("lib_unwrap") === "1",
     fontFamily: localStorage.getItem("lib_font_fam") || "serif"
@@ -1255,6 +1290,7 @@ function saveBookPrefs() {
   if (!state.readerBookId) return;
   localStorage.setItem(`prefs_${state.readerBookId}`, JSON.stringify({
     fontSize: state.fontSize,
+    lineHeight: state.lineHeight,
     themeIdx: state.themeIdx,
     unwrapLines: state.unwrapLines,
     fontFamily: state.fontFamily
@@ -1365,9 +1401,11 @@ async function openReader(bookId, page = 1, openMemo = false) {
 
   const prefs = getBookPrefs(bookId);
   state.fontSize = prefs.fontSize;
+  state.lineHeight = prefs.lineHeight;
   state.themeIdx = prefs.themeIdx;
   state.unwrapLines = prefs.unwrapLines;
   state.fontFamily = prefs.fontFamily;
+  document.getElementById("rFontDrawer").classList.remove("open");
   applyReaderFont();
 
   const reader = document.getElementById("reader");
@@ -1665,24 +1703,45 @@ _rBody.addEventListener("click", e => {
 });
 
 document.getElementById("rFontDown").onclick = () => {
-  state.fontSize = Math.max(13, state.fontSize - 1);
+  state.fontSize = Math.max(12, state.fontSize - 1);
   localStorage.setItem("lib_font", String(state.fontSize));
   saveBookPrefs();
-  document.getElementById("rBody").style.fontSize = state.fontSize + "px";
+  applyReaderFont();
 };
 document.getElementById("rFontUp").onclick = () => {
-  state.fontSize = Math.min(24, state.fontSize + 1);
+  state.fontSize = Math.min(26, state.fontSize + 1);
   localStorage.setItem("lib_font", String(state.fontSize));
   saveBookPrefs();
-  document.getElementById("rBody").style.fontSize = state.fontSize + "px";
+  applyReaderFont();
 };
-document.getElementById("rFontFam").onchange = (e) => {
-  state.fontFamily = e.target.value || "serif";
+document.getElementById("rLhDown").onclick = () => {
+  state.lineHeight = Math.max(1.3, Math.round((state.lineHeight - 0.15) * 100) / 100);
+  localStorage.setItem("lib_lh", String(state.lineHeight));
+  saveBookPrefs();
+  applyReaderFont();
+};
+document.getElementById("rLhUp").onclick = () => {
+  state.lineHeight = Math.min(2.6, Math.round((state.lineHeight + 0.15) * 100) / 100);
+  localStorage.setItem("lib_lh", String(state.lineHeight));
+  saveBookPrefs();
+  applyReaderFont();
+};
+document.getElementById("rFamBtns").onclick = (e) => {
+  const btn = e.target.closest(".r-btn");
+  if (!btn || !btn.dataset.fam) return;
+  state.fontFamily = btn.dataset.fam;
   localStorage.setItem("lib_font_fam", state.fontFamily);
   saveBookPrefs();
   applyReaderFont();
 };
-document.getElementById("rNoteToggle").onclick = () => document.getElementById("rNoteDrawer").classList.toggle("open");
+document.getElementById("rFontToggle").onclick = () => {
+  document.getElementById("rNoteDrawer").classList.remove("open");
+  document.getElementById("rFontDrawer").classList.toggle("open");
+};
+document.getElementById("rNoteToggle").onclick = () => {
+  document.getElementById("rFontDrawer").classList.remove("open");
+  document.getElementById("rNoteDrawer").classList.toggle("open");
+};
 document.querySelectorAll("#rNoteDrawer [data-st]").forEach(btn => {
   btn.onclick = async () => {
     await saveProgress(state.readerBookId, { status: btn.dataset.st });

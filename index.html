@@ -534,6 +534,13 @@
     </div>
 
     <div class="m-field">
+      <label class="m-label" style="display:flex;align-items:center;justify-content:space-between;cursor:pointer;">
+        <span>🔄 기기 간 자동 동기화 (아이폰 ↔ 아이패드)</span>
+        <input type="checkbox" id="chkAutoSync" checked style="accent-color:var(--accent);width:18px;height:18px;">
+      </label>
+    </div>
+
+    <div class="m-field">
       <label class="m-label">앱 전체 색 테마</label>
       <div class="m-row" id="appThemeBtns">
         <button type="button" class="m-btn" data-at="auto">시스템</button>
@@ -1145,9 +1152,10 @@ async function saveProgress(bookId, patch) {
     book_id: bookId, title: b.title || "", ext: b.ext || "",
     status: "unread", fav: 0, rating: 0, last_page: 1, total_pages: 1, progress_pct: 0, memo: ""
   };
-  const next = { ...cur, ...patch, updated_at: nowKstStr() };
+  const next = { ...cur, ...patch, updated_at: nowKstStr(), updated_ms: Date.now() };
   state.readingMap[bookId] = next;
   await dbPut("reading", next);
+  scheduleAutoSync();
 }
 
 async function removeFromLog(bookId) {
@@ -1615,6 +1623,7 @@ function closeReader() {
   else if (state.tab === "log") renderLogs();
   else if (state.tab === "fav") renderFavs();
   else if (state.tab === "notes") renderNotesTab();
+  scheduleAutoSync(200);
 }
 document.getElementById("rClose").onclick = closeReader;
 document.getElementById("rMiniExit").onclick = closeReader;
@@ -1807,9 +1816,94 @@ document.getElementById("btnExportNotes").onclick = () => {
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
 };
 
-async function backupReadingToDropbox() {
+let _autoSyncTimer = null;
+let _autoSyncBusy = false;
+function isAutoSyncOn() {
+  return localStorage.getItem("lib_auto_sync") !== "0";
+}
+function scheduleAutoSync(delay = 1200) {
+  if (!isAutoSyncOn()) return;
+  clearTimeout(_autoSyncTimer);
+  _autoSyncTimer = setTimeout(() => { autoSyncReading(true); }, delay);
+}
+async function autoSyncReading(pushAfter = true) {
+  if (_autoSyncBusy || !isAutoSyncOn()) return;
   const tok = await getValidToken();
-  if (!tok) { setSyncStatus("먼저 Dropbox 연결이 필요합니다."); return; }
+  if (!tok) return;
+  _autoSyncBusy = true;
+  try {
+    let remote = null;
+    const res = await fetch("https://content.dropboxapi.com/2/files/download", {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer " + tok,
+        "Dropbox-API-Arg": JSON.stringify({ path: "/my-library-backup.json" })
+      }
+    });
+    if (res.ok) remote = await res.json();
+
+    let localChanged = false;
+    let remoteNeedsPush = !remote;
+    const localReading = await dbGetAll("reading");
+    const mergedMap = {};
+    for (const r of localReading) mergedMap[r.book_id] = r;
+
+    if (remote && Array.isArray(remote.reading)) {
+      const remoteIds = new Set(remote.reading.map(x => x.book_id));
+      if (localReading.some(x => !remoteIds.has(x.book_id))) remoteNeedsPush = true;
+      for (const rr of remote.reading) {
+        const lr = mergedMap[rr.book_id];
+        if (!lr) {
+          mergedMap[rr.book_id] = rr;
+          await dbPut("reading", rr);
+          localChanged = true;
+        } else {
+          const lTime = lr.updated_ms || Date.parse((lr.updated_at || "1970-01-01").replace(" ", "T") + "+09:00") || 0;
+          const rTime = rr.updated_ms || Date.parse((rr.updated_at || "1970-01-01").replace(" ", "T") + "+09:00") || 0;
+          if (rTime > lTime) {
+            mergedMap[rr.book_id] = rr;
+            await dbPut("reading", rr);
+            localChanged = true;
+          } else if (lTime > rTime) {
+            remoteNeedsPush = true;
+          }
+        }
+      }
+    }
+
+    if (remote && remote.local) {
+      for (const [k, rv] of Object.entries(remote.local)) {
+        const lv = localStorage.getItem(k);
+        if (lv === null) {
+          localStorage.setItem(k, rv);
+          localChanged = true;
+        } else if ((k.startsWith("hl_") || k.startsWith("bm_")) && lv !== rv) {
+          try {
+            const la = JSON.parse(lv) || [];
+            const ra = JSON.parse(rv) || [];
+            const byAt = new Map();
+            for (const x of [...ra, ...la]) { if (x && x.at) byAt.set(x.at, x); }
+            const merged = Array.from(byAt.values()).sort((a, b) => (b.at || 0) - (a.at || 0));
+            const ms = JSON.stringify(merged);
+            if (ms !== lv) { localStorage.setItem(k, ms); localChanged = true; }
+            if (ms !== rv) remoteNeedsPush = true;
+          } catch {}
+        }
+      }
+    }
+
+    if (localChanged) await reloadLocalData();
+    if (pushAfter && remoteNeedsPush) {
+      await backupReadingToDropbox(true);
+    }
+  } catch {} finally {
+    _autoSyncBusy = false;
+  }
+}
+
+async function backupReadingToDropbox(silent = false) {
+  const tok = await getValidToken();
+  if (!tok) { if (!silent) setSyncStatus("먼저 Dropbox 연결이 필요합니다."); return; }
   const reading = await dbGetAll("reading");
   const highlights = {};
   for (let i = 0; i < localStorage.length; i++) {
@@ -1828,7 +1922,7 @@ async function backupReadingToDropbox() {
     },
     body: payload
   });
-  setSyncStatus(res.ok ? "☁️ 독서기록 Dropbox 백업 완료 (/my-library-backup.json)" : "백업 실패 (" + res.status + ")");
+  if (!silent) setSyncStatus(res.ok ? "☁️ 독서기록 Dropbox 백업 완료 (/my-library-backup.json)" : "백업 실패 (" + res.status + ")");
 }
 
 async function restoreReadingFromDropbox() {
@@ -1903,8 +1997,12 @@ document.getElementById("btnImportKey").onclick = async () => {
     setSyncStatus("연결키 해석에 실패했습니다.");
   }
 };
-document.getElementById("btnBackupDb").onclick = backupReadingToDropbox;
+document.getElementById("btnBackupDb").onclick = () => backupReadingToDropbox(false);
 document.getElementById("btnRestoreDb").onclick = restoreReadingFromDropbox;
+document.getElementById("chkAutoSync").onchange = (e) => {
+  localStorage.setItem("lib_auto_sync", e.target.checked ? "1" : "0");
+  if (e.target.checked) autoSyncReading(true);
+};
 document.getElementById("btnForceReload").onclick = () => { location.replace(location.pathname + "?v=" + Date.now()); };
 document.getElementById("btnDbDisconnect").onclick = () => {
   localStorage.removeItem("db_access_token");
@@ -2024,12 +2122,15 @@ applyAppTheme();
 (async () => {
   await openDb();
   const authed = await handleAuthCallback();
+  document.getElementById("chkAutoSync").checked = isAutoSyncOn();
   updateViewToggle();
   updateDedupBtn();
   updateSortBtns();
   await reloadLocalData();
   if (authed) {
     openSyncModal("Dropbox 연결 완료! [목록 동기화]를 눌러 책을 불러오세요.");
+  } else {
+    autoSyncReading(true);
   }
 })();
 </script>

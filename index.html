@@ -407,6 +407,10 @@
       <button type="button" class="m-btn" id="btnDbSync">🔄 목록 동기화</button>
     </div>
     <div class="m-row" style="margin-bottom:8px;">
+      <button type="button" class="m-btn" id="btnExportKey">📤 연결키 복사</button>
+      <button type="button" class="m-btn" id="btnImportKey">📥 연결키 붙여넣기</button>
+    </div>
+    <div class="m-row" style="margin-bottom:8px;">
       <button type="button" class="m-btn" id="btnBackupDb">☁️ 기록 Dropbox 백업</button>
       <button type="button" class="m-btn" id="btnRestoreDb">⬇️ 기록 복원</button>
     </div>
@@ -1578,6 +1582,43 @@ document.getElementById("btnCopyRedirect").onclick = () => {
 };
 document.getElementById("btnDbConnect").onclick = startDropboxAuth;
 document.getElementById("btnDbSync").onclick = () => syncDropbox(false);
+document.getElementById("btnExportKey").onclick = async () => {
+  const k = localStorage.getItem("db_app_key") || "";
+  const r = localStorage.getItem("db_refresh_token") || "";
+  const a = localStorage.getItem("db_access_token") || "";
+  const e = localStorage.getItem("db_token_exp") || "0";
+  const f = localStorage.getItem("db_folders") || "/e-book 01, /e-book 02";
+  if (!k || (!r && !a)) { setSyncStatus("먼저 Safari에서 Dropbox 로그인 연결을 완료해 주세요."); return; }
+  const raw = "MYLIBKEY:" + btoa(unescape(encodeURIComponent(JSON.stringify({ k, r, a, e, f }))));
+  try {
+    await navigator.clipboard.writeText(raw);
+    setSyncStatus("📤 연결키가 복사되었습니다! 이제 홈 화면 앱에서 [📥 연결키 붙여넣기]를 눌러 주세요.");
+  } catch {
+    prompt("아래 연결키를 전체 복사하세요:", raw);
+  }
+};
+document.getElementById("btnImportKey").onclick = async () => {
+  let raw = "";
+  try { raw = (await navigator.clipboard.readText()) || ""; } catch {}
+  if (!raw || !raw.startsWith("MYLIBKEY:")) {
+    raw = prompt("Safari에서 복사한 연결키(MYLIBKEY:...)를 붙여넣어 주세요:") || "";
+  }
+  raw = raw.trim();
+  if (!raw.startsWith("MYLIBKEY:")) { setSyncStatus("올바른 연결키가 아닙니다."); return; }
+  try {
+    const obj = JSON.parse(decodeURIComponent(escape(atob(raw.slice(9)))));
+    if (obj.k) localStorage.setItem("db_app_key", obj.k);
+    if (obj.r) localStorage.setItem("db_refresh_token", obj.r);
+    if (obj.a) localStorage.setItem("db_access_token", obj.a);
+    if (obj.e) localStorage.setItem("db_token_exp", String(obj.e));
+    if (obj.f) localStorage.setItem("db_folders", obj.f);
+    document.getElementById("dbAppKey").value = obj.k || "";
+    document.getElementById("dbFolders").value = obj.f || "/e-book 01, /e-book 02";
+    setSyncStatus("✅ 연결키 적용 완료! 이제 [🔄 목록 동기화]를 눌러 주세요.");
+  } catch {
+    setSyncStatus("연결키 해석에 실패했습니다.");
+  }
+};
 document.getElementById("btnBackupDb").onclick = backupReadingToDropbox;
 document.getElementById("btnRestoreDb").onclick = restoreReadingFromDropbox;
 document.getElementById("btnDbDisconnect").onclick = () => {

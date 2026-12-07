@@ -6,6 +6,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>내 미니도서관</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&family=Gowun+Batang:wght@400;700&family=Noto+Sans+KR:wght@400;700&family=Noto+Serif+KR:wght@400;700&display=swap" rel="stylesheet">
 <style>
   :root {
     --bg: #f8f4ea;
@@ -582,10 +585,11 @@
   <div class="r-note-drawer" id="rFontDrawer">
     <div class="r-note-row" style="justify-content:space-between;">
       <span style="font-size:12px;font-weight:700;">서체</span>
-      <div style="display:flex;gap:5px;" id="rFamBtns">
-        <button type="button" class="r-btn" data-fam="serif">명조</button>
+      <div style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;" id="rFamBtns">
+        <button type="button" class="r-btn" data-fam="batang">고운바탕</button>
+        <button type="button" class="r-btn" data-fam="serif">본명조</button>
         <button type="button" class="r-btn" data-fam="sans">고딕</button>
-        <button type="button" class="r-btn" data-fam="gungseo">궁서</button>
+        <button type="button" class="r-btn" data-fam="hand">손글씨</button>
       </div>
     </div>
     <div class="r-note-row" style="justify-content:space-between;">
@@ -684,7 +688,7 @@ const state = {
   restoringScroll: false,
   focusMode: true,
   unwrapLines: localStorage.getItem("lib_unwrap") === "1",
-  fontFamily: localStorage.getItem("lib_font_fam") || "serif",
+  fontFamily: localStorage.getItem("lib_font_fam") || "batang",
   fontSize: Number(localStorage.getItem("lib_font") || 16),
   lineHeight: Number(localStorage.getItem("lib_lh") || 1.85),
   themeIdx: Number(localStorage.getItem("lib_theme") || 0)
@@ -1245,14 +1249,15 @@ function renderNotesTab() {
 
 /* Reader */
 const FONT_FAMS = {
-  serif: 'Hahmlet, "AppleMyungjo", "Nanum Myeongjo", Georgia, serif',
-  sans: 'Pretendard, -apple-system, "Apple SD Gothic Neo", sans-serif',
-  gungseo: 'GungSeo, "AppleMyungjo", serif'
+  batang: '"Gowun Batang", serif',
+  serif: '"Noto Serif KR", serif',
+  sans: '"Noto Sans KR", -apple-system, "Apple SD Gothic Neo", sans-serif',
+  hand: '"Gaegu", cursive, sans-serif'
 };
 function applyReaderFont() {
   const b = document.getElementById("rBody");
   if (b) {
-    b.style.fontFamily = FONT_FAMS[state.fontFamily] || FONT_FAMS.serif;
+    b.style.fontFamily = FONT_FAMS[state.fontFamily] || FONT_FAMS.batang;
     b.style.fontSize = state.fontSize + "px";
     b.style.lineHeight = String(state.lineHeight);
   }

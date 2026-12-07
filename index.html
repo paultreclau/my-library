@@ -1165,7 +1165,10 @@ function shuffleIds(list) {
 }
 
 function renderBooks() {
-  let list = state.books;
+  let list = state.books.filter(b => {
+    const st = state.readingMap[b.id]?.status;
+    return st !== "trash" && st !== "hidden";
+  });
   if (state.cat !== "all") list = list.filter(b => b.category === state.cat);
   if (state.ext !== "all") list = list.filter(b => b.ext === state.ext);
   if (state.q) {
@@ -1256,7 +1259,10 @@ function renderBooks() {
         <div class="book-meta">${esc(it.folder)}${it.subfolder ? " / " + esc(it.subfolder) : ""}</div>
         <div class="card-foot">
           <button type="button" class="btn-sm read" onclick="openReader('${esc(it.id)}', ${r.last_page || 1})">📖 바로 읽기</button>
-          <button type="button" class="btn-sm" data-fav="${r.fav ? 1 : 0}" onclick="toggleFav('${esc(it.id)}', this)">${r.fav ? "⭐ 즐겨찾기" : "☆ 즐겨찾기"}</button>
+          <div style="display:flex;gap:5px;">
+            <button type="button" class="btn-sm" data-fav="${r.fav ? 1 : 0}" onclick="toggleFav('${esc(it.id)}', this)">${r.fav ? "⭐ 즐겨찾기" : "☆ 즐겨찾기"}</button>
+            <button type="button" class="btn-sm" onclick="moveBookToTrash('${esc(it.id)}')" title="삭제폴더로 이동">🗑️</button>
+          </div>
         </div>
       </div>
     `;
@@ -1357,6 +1363,13 @@ async function saveProgress(bookId, patch) {
   scheduleAutoSync();
 }
 
+async function moveBookToTrash(bookId) {
+  const cur = state.readingMap[bookId];
+  const prev = (cur && cur.status) ? cur.status : "unread";
+  await saveProgress(bookId, { prev_status: prev, status: "trash" });
+  renderBooks();
+  renderLogs();
+}
 async function removeFromLog(bookId) {
   const cur = state.readingMap[bookId];
   const prev = (cur && (cur.status === "reading" || cur.status === "done")) ? cur.status : "reading";
@@ -1365,29 +1378,35 @@ async function removeFromLog(bookId) {
 }
 async function restoreFromTrash(bookId) {
   const cur = state.readingMap[bookId];
-  const target = (cur && (cur.prev_status === "reading" || cur.prev_status === "done")) ? cur.prev_status : "reading";
+  const target = (cur && ["unread", "reading", "done"].includes(cur.prev_status)) ? cur.prev_status : "reading";
   await saveProgress(bookId, { status: target, prev_status: "" });
   renderLogs();
+  renderBooks();
 }
 async function hardDeleteFromTrash(bookId) {
-  if (!confirm("이 책의 독서 기록을 완전히 삭제할까요?")) return;
-  await saveProgress(bookId, { status: "unread", prev_status: "", last_page: 1, progress_pct: 0 });
+  if (!confirm("이 책의 기록을 완전히 삭제할까요? (Dropbox 원본 파일은 유지됩니다)")) return;
+  const cur = state.readingMap[bookId];
+  const finalStatus = (cur && cur.prev_status === "unread") ? "hidden" : "unread";
+  await saveProgress(bookId, { status: finalStatus, prev_status: "", last_page: 1, progress_pct: 0 });
   localStorage.removeItem(`scroll_${bookId}`);
   renderLogs();
+  renderBooks();
 }
 async function emptyTrash() {
   const tItems = Object.values(state.readingMap).filter(x => x.status === "trash");
   if (!tItems.length) return;
-  if (!confirm(`삭제폴더에 있는 ${tItems.length}권의 기록을 일괄 완전삭제할까요?`)) return;
+  if (!confirm(`삭제폴더에 있는 ${tItems.length}권을 일괄 완전삭제할까요? (Dropbox 원본 파일은 유지됩니다)`)) return;
   for (const it of tItems) {
     const cur = state.readingMap[it.book_id] || it;
-    const next = { ...cur, status: "unread", prev_status: "", last_page: 1, progress_pct: 0, updated_at: nowKstStr(), updated_ms: Date.now() };
+    const finalStatus = cur.prev_status === "unread" ? "hidden" : "unread";
+    const next = { ...cur, status: finalStatus, prev_status: "", last_page: 1, progress_pct: 0, updated_at: nowKstStr(), updated_ms: Date.now() };
     state.readingMap[it.book_id] = next;
     await dbPut("reading", next);
     localStorage.removeItem(`scroll_${it.book_id}`);
   }
   scheduleAutoSync(200);
   renderLogs();
+  renderBooks();
 }
 
 function renderFavs() {

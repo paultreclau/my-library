@@ -911,6 +911,58 @@ async function syncDropbox(forceFull = false) {
   let totalAdded = 0;
   for (const folder of folders) {
     const isShared = /^https?:\/\//i.test(folder);
+    if (isShared) {
+      const queue = [""];
+      while (queue.length) {
+        const subPath = queue.shift();
+        let cursor = null;
+        let hasMore = true;
+        let first = true;
+        while (hasMore) {
+          const url = first
+            ? "https://api.dropboxapi.com/2/files/list_folder"
+            : "https://api.dropboxapi.com/2/files/list_folder/continue";
+          const payload = first
+            ? { path: subPath, shared_link: { url: folder }, recursive: false, limit: 2000 }
+            : { cursor };
+          first = false;
+          const res = await fetch(url, {
+            method: "POST",
+            headers: { Authorization: "Bearer " + tok, "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          });
+          if (!res.ok) {
+            const errTxt = await res.text().catch(() => "");
+            if (errTxt.includes("sharing.read")) {
+              setSyncStatus("⚠️ 공유 링크 읽기 권한(sharing.read)이 꺼져 있습니다. Dropbox 개발자 페이지 Permissions에서 sharing.read 체크 후 Safari에서 다시 로그인해 주세요.");
+            } else {
+              setSyncStatus(`공유 링크 오류 (${res.status}): ${errTxt.slice(0, 120)}`);
+            }
+            document.getElementById("syncStatus").scrollIntoView({ behavior: "smooth", block: "nearest" });
+            return;
+          }
+          const d = await res.json();
+          for (const ent of d.entries || []) {
+            const relPath = ent.path_display || (subPath ? `${subPath}/${ent.name}` : `/${ent.name}`);
+            if (ent[".tag"] === "folder") {
+              queue.push(relPath);
+            } else if (ent[".tag"] === "file") {
+              const patched = { ...ent, path_display: relPath, path_lower: ent.path_lower || relPath.toLowerCase() };
+              const parsed = parseEntry(patched, folder);
+              if (ALLOWED_EXTS.has(parsed.ext)) {
+                await dbPut("books", parsed);
+                totalAdded++;
+              }
+            }
+          }
+          cursor = d.cursor;
+          hasMore = !!d.has_more;
+          setSyncStatus(`공유 폴더 스캔 중... (${totalAdded}권 추가)`);
+        }
+      }
+      continue;
+    }
+
     const cursorKey = "cursor_" + folder;
     const savedCursor = forceFull ? null : (await dbGet("meta", cursorKey))?.val;
     let cursor = savedCursor;
@@ -921,9 +973,7 @@ async function syncDropbox(forceFull = false) {
       let url, payload;
       if (first && !savedCursor) {
         url = "https://api.dropboxapi.com/2/files/list_folder";
-        payload = isShared
-          ? { path: "", shared_link: { url: folder }, recursive: true, limit: 2000 }
-          : { path: folder, recursive: true, limit: 2000 };
+        payload = { path: folder, recursive: true, limit: 2000 };
       } else {
         url = "https://api.dropboxapi.com/2/files/list_folder/continue";
         payload = { cursor };
@@ -937,20 +987,17 @@ async function syncDropbox(forceFull = false) {
       if (!res.ok) {
         if (res.status === 409 && savedCursor) { return syncDropbox(true); }
         const errTxt = await res.text().catch(() => "");
-        if (errTxt.includes("sharing.read")) {
-          setSyncStatus("⚠️ 공유 링크 읽기 권한(sharing.read)이 꺼져 있습니다. Dropbox 개발자 페이지 Permissions에서 sharing.read 체크 후 Safari에서 다시 로그인해 주세요.");
-        } else {
-          setSyncStatus("동기화 오류 (" + res.status + "): 폴더 경로 또는 공유 링크를 확인해 주세요.");
-        }
+        setSyncStatus(`동기화 오류 (${res.status}): ${errTxt.slice(0, 120)}`);
+        document.getElementById("syncStatus").scrollIntoView({ behavior: "smooth", block: "nearest" });
         return;
       }
       const d = await res.json();
       for (const ent of d.entries || []) {
         if (ent[".tag"] === "deleted") {
-          const all = state.books.filter(b => b.path_lower === ent.path_lower && (b.shared_url || "") === (isShared ? folder : ""));
+          const all = state.books.filter(b => b.path_lower === ent.path_lower && !b.shared_url);
           for (const b of all) await dbDel("books", b.id);
         } else if (ent[".tag"] === "file") {
-          const parsed = parseEntry(ent, isShared ? folder : "");
+          const parsed = parseEntry(ent, "");
           if (ALLOWED_EXTS.has(parsed.ext)) {
             await dbPut("books", parsed);
             totalAdded++;

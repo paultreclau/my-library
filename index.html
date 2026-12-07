@@ -428,6 +428,7 @@
     <div class="r-title" id="rTitle">책 제목</div>
     <div class="r-tools">
       <button type="button" class="r-btn" id="rBookmarkBtn" title="이 위치 북마크">🔖</button>
+      <button type="button" class="r-btn" id="rUnwrapBtn" title="문장 줄바꿈 정리">줄정리</button>
       <button type="button" class="r-btn" id="rTheme">테마</button>
       <button type="button" class="r-btn" id="rFontDown">A-</button>
       <button type="button" class="r-btn" id="rFontUp">A+</button>
@@ -502,6 +503,7 @@ const state = {
   randomOrder: [],
   cachedMemos: [],
   readerBookId: null,
+  readerRawText: "",
   readerPages: [],
   readerPage: 1,
   readerTotalPages: 1,
@@ -509,6 +511,7 @@ const state = {
   readerExt: "",
   restoringScroll: false,
   focusMode: true,
+  unwrapLines: localStorage.getItem("lib_unwrap") === "1",
   fontSize: Number(localStorage.getItem("lib_font") || 16),
   themeIdx: Number(localStorage.getItem("lib_theme") || 0)
 };
@@ -1035,13 +1038,66 @@ function renderNotesTab() {
 function getBookPrefs(bookId) {
   try {
     const p = JSON.parse(localStorage.getItem(`prefs_${bookId}`) || "null");
-    if (p) return { fontSize: p.fontSize || state.fontSize, themeIdx: p.themeIdx ?? state.themeIdx };
+    if (p) return {
+      fontSize: p.fontSize || state.fontSize,
+      themeIdx: p.themeIdx ?? state.themeIdx,
+      unwrapLines: p.unwrapLines ?? (localStorage.getItem("lib_unwrap") === "1")
+    };
   } catch {}
-  return { fontSize: Number(localStorage.getItem("lib_font") || 16), themeIdx: Number(localStorage.getItem("lib_theme") || 0) };
+  return {
+    fontSize: Number(localStorage.getItem("lib_font") || 16),
+    themeIdx: Number(localStorage.getItem("lib_theme") || 0),
+    unwrapLines: localStorage.getItem("lib_unwrap") === "1"
+  };
 }
 function saveBookPrefs() {
   if (!state.readerBookId) return;
-  localStorage.setItem(`prefs_${state.readerBookId}`, JSON.stringify({ fontSize: state.fontSize, themeIdx: state.themeIdx }));
+  localStorage.setItem(`prefs_${state.readerBookId}`, JSON.stringify({
+    fontSize: state.fontSize,
+    themeIdx: state.themeIdx,
+    unwrapLines: state.unwrapLines
+  }));
+}
+function unwrapKoreanText(raw) {
+  const lines = String(raw || "").replace(/\r\n/g, "\n").replace(/\r/g, "\n").split("\n");
+  const out = [];
+  let buf = "";
+  const endPunct = /[.?!…"”’'"」』)\]]\s*$/;
+  const startNew = /^\s*([“"‘'「『\[(\-•·※◆◇■□▶▷*]|\d+[.)]\s)/;
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i].trimEnd();
+    const trimmed = line.trim();
+    if (!trimmed) {
+      if (buf) { out.push(buf); buf = ""; }
+      if (out.length && out[out.length - 1] !== "") out.push("");
+      continue;
+    }
+    if (!buf) {
+      buf = trimmed;
+      continue;
+    }
+    if (endPunct.test(buf) || startNew.test(trimmed)) {
+      out.push(buf);
+      buf = trimmed;
+    } else {
+      const noSpace = /[(「『\[“"‘']$/.test(buf) || /^[)）」』\]”"’',.?!]/.test(trimmed);
+      buf += (noSpace ? "" : " ") + trimmed;
+    }
+  }
+  if (buf) out.push(buf);
+  return out.join("\n").replace(/\n{3,}/g, "\n\n");
+}
+function applyUnwrapAndPaginate() {
+  const txt = state.unwrapLines ? unwrapKoreanText(state.readerRawText) : state.readerRawText;
+  state.readerPages = paginateText(txt);
+  state.readerTotalPages = state.readerPages.length;
+  if (state.readerPage > state.readerTotalPages) state.readerPage = state.readerTotalPages;
+  const btn = document.getElementById("rUnwrapBtn");
+  if (btn) {
+    btn.textContent = state.unwrapLines ? "줄정리 ✓" : "줄정리";
+    btn.style.background = state.unwrapLines ? "var(--accent)" : "";
+    btn.style.color = state.unwrapLines ? "#fff" : "";
+  }
 }
 function decodeText(buf) {
   try {
@@ -1108,6 +1164,7 @@ async function openReader(bookId, page = 1, openMemo = false) {
   const prefs = getBookPrefs(bookId);
   state.fontSize = prefs.fontSize;
   state.themeIdx = prefs.themeIdx;
+  state.unwrapLines = prefs.unwrapLines;
 
   const reader = document.getElementById("reader");
   reader.className = "reader open " + (state.focusMode ? "focus " : "") + THEMES[state.themeIdx % THEMES.length];
@@ -1127,9 +1184,8 @@ async function openReader(bookId, page = 1, openMemo = false) {
       document.getElementById("rPageInfo").textContent = "/ 1 (PDF)";
       return;
     }
-    state.readerPages = paginateText(res.text);
-    state.readerTotalPages = state.readerPages.length;
-    if (state.readerPage > state.readerTotalPages) state.readerPage = state.readerTotalPages;
+    state.readerRawText = res.text;
+    applyUnwrapAndPaginate();
     await renderReaderPage(true);
     if (openMemo) document.getElementById("rMemo").focus();
   } catch (err) {
@@ -1342,6 +1398,13 @@ function jumpToPage() {
 }
 document.getElementById("rGo").onclick = jumpToPage;
 document.getElementById("rPageInp").addEventListener("keydown", e => { if (e.key === "Enter") jumpToPage(); });
+document.getElementById("rUnwrapBtn").onclick = () => {
+  state.unwrapLines = !state.unwrapLines;
+  localStorage.setItem("lib_unwrap", state.unwrapLines ? "1" : "0");
+  saveBookPrefs();
+  applyUnwrapAndPaginate();
+  renderReaderPage(false, 0);
+};
 document.getElementById("rTheme").onclick = () => {
   state.themeIdx = (state.themeIdx + 1) % THEMES.length;
   localStorage.setItem("lib_theme", String(state.themeIdx));

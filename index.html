@@ -330,6 +330,9 @@
         </select>
         <button type="button" class="btn-sm" id="btnRandom" title="랜덤 섞기" style="padding:4px 9px;font-size:14px;line-height:1.2;">🎲</button>
         <button type="button" class="btn-sm" id="btnSortAlpha" title="가나다순 정렬" style="padding:5px 9px;font-size:12px;line-height:1.2;">가나다</button>
+        <label style="display:inline-flex;align-items:center;gap:4px;font-size:12px;cursor:pointer;">
+          <input type="checkbox" id="chkDedup" style="margin:0;accent-color:var(--accent);"> 중복 숨기기
+        </label>
       </div>
       <span id="resultCount">0권</span>
     </div>
@@ -498,6 +501,7 @@ const state = {
   ext: "all",
   folder: "all",
   sort: "random",
+  dedup: localStorage.getItem("lib_dedup") === "1",
   page: 1,
   totalPages: 1,
   logFilter: "reading",
@@ -839,6 +843,21 @@ function renderBooks() {
       b.subfolder.toLowerCase().includes(q) ||
       b.folder.toLowerCase().includes(q)
     );
+  }
+  if (state.dedup) {
+    const seen = new Map();
+    for (const b of list) {
+      const key = b.title.toLowerCase().replace(/[\s\-_.,·!?'"]/g, "") + "|" + b.ext;
+      const prev = seen.get(key);
+      if (!prev) {
+        seen.set(key, b);
+      } else {
+        const curScore = (state.readingMap[b.id] ? 100000000 : 0) + (b.size || 0);
+        const prevScore = (state.readingMap[prev.id] ? 100000000 : 0) + (prev.size || 0);
+        if (curScore > prevScore) seen.set(key, b);
+      }
+    }
+    list = Array.from(seen.values());
   }
   if (state.sort === "random") {
     if (!state.randomOrder.length) shuffleIds(state.books);
@@ -1686,12 +1705,19 @@ function updateSortBtns() {
 }
 document.getElementById("btnRandom").onclick = () => { state.sort = "random"; shuffleIds(state.books); state.page = 1; updateSortBtns(); renderBooks(); };
 document.getElementById("btnSortAlpha").onclick = () => { state.sort = "alpha"; state.page = 1; updateSortBtns(); renderBooks(); };
+document.getElementById("chkDedup").onchange = (e) => {
+  state.dedup = !!e.target.checked;
+  localStorage.setItem("lib_dedup", state.dedup ? "1" : "0");
+  state.page = 1;
+  renderBooks();
+};
 document.getElementById("prevPage").onclick = () => { if (state.page > 1) { state.page--; renderBooks(); } };
 document.getElementById("nextPage").onclick = () => { if (state.page < state.totalPages) { state.page++; renderBooks(); } };
 
 (async () => {
   await openDb();
   const authed = await handleAuthCallback();
+  document.getElementById("chkDedup").checked = state.dedup;
   updateSortBtns();
   await reloadLocalData();
   if (authed) {

@@ -1905,43 +1905,74 @@ async function autoSyncReading(pushAfter = true) {
 async function backupReadingToDropbox(silent = false) {
   const tok = await getValidToken();
   if (!tok) { if (!silent) setSyncStatus("먼저 Dropbox 연결이 필요합니다."); return; }
-  const reading = await dbGetAll("reading");
-  const highlights = {};
-  for (let i = 0; i < localStorage.length; i++) {
-    const k = localStorage.key(i);
-    if (k && (k.startsWith("hl_") || k.startsWith("bm_") || k.startsWith("prefs_") || k.startsWith("scroll_"))) {
-      highlights[k] = localStorage.getItem(k);
+  if (!silent) setSyncStatus("☁️ 백업 중...");
+  try {
+    const reading = await dbGetAll("reading");
+    const highlights = {};
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && (k.startsWith("hl_") || k.startsWith("bm_") || k.startsWith("scroll_"))) {
+        highlights[k] = localStorage.getItem(k);
+      }
     }
+    const payload = JSON.stringify({ reading, local: highlights, exported_at: nowKstStr() });
+    const res = await fetch("https://content.dropboxapi.com/2/files/upload", {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer " + tok,
+        "Dropbox-API-Arg": JSON.stringify({ path: "/my-library-backup.json", mode: "overwrite" }),
+        "Content-Type": "application/octet-stream"
+      },
+      body: payload
+    });
+    if (res.ok) {
+      if (!silent) {
+        setSyncStatus("☁️ 독서기록 Dropbox 백업 완료 (/my-library-backup.json)");
+        document.getElementById("syncStatus").scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+    } else {
+      const errTxt = await res.text().catch(() => "");
+      const msg = errTxt.includes("files.content.write")
+        ? "⚠️ Dropbox 쓰기 권한(files.content.write)이 꺼져 있습니다. Dropbox 개발자 페이지 Permissions에서 체크 후 [Dropbox 로그인 연결]을 다시 한 번 눌러 주세요."
+        : `백업 실패 (${res.status}): ${errTxt.slice(0, 120)}`;
+      if (!silent) {
+        setSyncStatus(msg);
+        document.getElementById("syncStatus").scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+    }
+  } catch (e) {
+    if (!silent) setSyncStatus("백업 오류: " + (e?.message || e));
   }
-  const payload = JSON.stringify({ reading, local: highlights, exported_at: nowKstStr() });
-  const res = await fetch("https://content.dropboxapi.com/2/files/upload", {
-    method: "POST",
-    headers: {
-      Authorization: "Bearer " + tok,
-      "Dropbox-API-Arg": JSON.stringify({ path: "/my-library-backup.json", mode: "overwrite" }),
-      "Content-Type": "application/octet-stream"
-    },
-    body: payload
-  });
-  if (!silent) setSyncStatus(res.ok ? "☁️ 독서기록 Dropbox 백업 완료 (/my-library-backup.json)" : "백업 실패 (" + res.status + ")");
 }
 
 async function restoreReadingFromDropbox() {
   const tok = await getValidToken();
   if (!tok) { setSyncStatus("먼저 Dropbox 연결이 필요합니다."); return; }
-  const res = await fetch("https://content.dropboxapi.com/2/files/download", {
-    method: "POST",
-    headers: {
-      Authorization: "Bearer " + tok,
-      "Dropbox-API-Arg": JSON.stringify({ path: "/my-library-backup.json" })
+  setSyncStatus("⬇️ 복원 확인 중...");
+  try {
+    const res = await fetch("https://content.dropboxapi.com/2/files/download", {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer " + tok,
+        "Dropbox-API-Arg": JSON.stringify({ path: "/my-library-backup.json" })
+      }
+    });
+    if (!res.ok) {
+      setSyncStatus("복원 파일이 없습니다 (/my-library-backup.json)");
+      document.getElementById("syncStatus").scrollIntoView({ behavior: "smooth", block: "nearest" });
+      return;
     }
-  });
-  if (!res.ok) { setSyncStatus("복원 파일이 없습니다 (/my-library-backup.json)"); return; }
-  const d = await res.json();
-  for (const r of d.reading || []) await dbPut("reading", r);
-  for (const [k, v] of Object.entries(d.local || {})) localStorage.setItem(k, v);
-  await reloadLocalData();
-  setSyncStatus("⬇️ 독서기록 복원 완료 (" + (d.exported_at || "") + ")");
+    const d = await res.json();
+    for (const r of d.reading || []) await dbPut("reading", r);
+    for (const [k, v] of Object.entries(d.local || {})) {
+      if (!k.startsWith("prefs_")) localStorage.setItem(k, v);
+    }
+    await reloadLocalData();
+    setSyncStatus("⬇️ 독서기록 복원 완료 (" + (d.exported_at || "") + ")");
+    document.getElementById("syncStatus").scrollIntoView({ behavior: "smooth", block: "nearest" });
+  } catch (e) {
+    setSyncStatus("복원 오류: " + (e?.message || e));
+  }
 }
 
 /* Modal & Tabs */

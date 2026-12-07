@@ -1295,7 +1295,7 @@ async function renderReaderPage(restoreSaved = false, targetScrollPct = null) {
   document.getElementById("rMiniProg").textContent = `${page} / ${total} · ${pct}%`;
 
   const curR = state.readingMap[state.readerBookId] || {};
-  const nextStatus = page >= total ? "done" : (curR.status === "done" ? "done" : "reading");
+  const nextStatus = (total > 1 && page >= total) ? "done" : (curR.status === "done" ? "done" : "reading");
   await saveProgress(state.readerBookId, {
     last_page: page, total_pages: total, progress_pct: pct, status: nextStatus
   });

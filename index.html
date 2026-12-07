@@ -462,6 +462,7 @@
       <button type="button" class="chip active" data-lst="reading">읽는 중</button>
       <button type="button" class="chip" data-lst="done">완독</button>
       <button type="button" class="chip" data-lst="all">전체 기록</button>
+      <button type="button" class="chip" data-lst="trash" id="btnTrashChip">🗑️ 삭제폴더</button>
     </div>
     <div class="grid" id="logGrid"></div>
   </div>
@@ -1179,15 +1180,47 @@ function renderBooks() {
 }
 
 function renderLogs() {
-  const titleMap = { reading: "읽고 있는 책", done: "완독한 책", all: "전체 독서 기록" };
+  const titleMap = { reading: "읽고 있는 책", done: "완독한 책", all: "전체 독서 기록", trash: "삭제폴더" };
   const secEl = document.getElementById("logSecTitle");
   if (secEl) secEl.textContent = titleMap[state.logFilter] || "읽고 있는 책";
+
+  const trashCount = Object.values(state.readingMap).filter(x => x.status === "trash").length;
+  const trashChip = document.getElementById("btnTrashChip");
+  if (trashChip) trashChip.textContent = trashCount ? `🗑️ 삭제폴더 (${trashCount})` : "🗑️ 삭제폴더";
+
+  const grid = document.getElementById("logGrid");
+  if (state.logFilter === "trash") {
+    const tItems = Object.values(state.readingMap).filter(x => x.status === "trash");
+    tItems.sort((a, b) => (b.updated_at || "").localeCompare(a.updated_at || ""));
+    if (!tItems.length) {
+      grid.innerHTML = `<div class="card"><div class="book-meta">삭제폴더가 비어 있습니다.</div></div>`;
+      return;
+    }
+    grid.innerHTML = `<div style="display:flex;justify-content:flex-end;margin-bottom:8px;">
+        <button type="button" class="btn-sm" style="color:#dc2626;border-color:rgba(220,38,38,.4);" onclick="emptyTrash()">🗑️ 일괄 완전삭제 (${tItems.length}권)</button>
+      </div>` + tItems.map(it => `
+      <div class="card">
+        <div class="badges" style="justify-content:space-between;align-items:center;">
+          <div style="display:flex;flex-wrap:wrap;gap:5px;">
+            <span class="pill gray">삭제됨</span>
+            <span class="pill gray">${esc((it.ext || "").toUpperCase())} · ${it.progress_pct || 0}%</span>
+          </div>
+          <span style="font-size:11px;color:var(--sub);">${esc(fmtDt(it.updated_at))}</span>
+        </div>
+        <div class="book-title">${esc(it.title)}</div>
+        <div class="card-foot">
+          <button type="button" class="btn-sm read" onclick="restoreFromTrash('${esc(it.book_id)}')">↩️ 복원</button>
+          <button type="button" class="btn-sm" style="color:#dc2626;" onclick="hardDeleteFromTrash('${esc(it.book_id)}')">❌ 완전삭제</button>
+        </div>
+      </div>`).join("");
+    return;
+  }
+
   let items = Object.values(state.readingMap).filter(x => x.status === "reading" || x.status === "done");
   if (state.logFilter === "reading") items = items.filter(x => x.status === "reading");
   else if (state.logFilter === "done") items = items.filter(x => x.status === "done");
   items.sort((a, b) => (b.updated_at || "").localeCompare(a.updated_at || ""));
 
-  const grid = document.getElementById("logGrid");
   if (!items.length) {
     grid.innerHTML = `<div class="card"><div class="book-meta">${state.books.length ? "아직 기록된 책이 없습니다. 서재 탭에서 책을 열어 읽어 보세요!" : "먼저 상단 [🔄 Dropbox 동기화]를 눌러 책 목록을 연결해 주세요."}</div></div>`;
     return;
@@ -1241,8 +1274,35 @@ async function saveProgress(bookId, patch) {
 }
 
 async function removeFromLog(bookId) {
-  await saveProgress(bookId, { status: "unread", last_page: 1, progress_pct: 0 });
+  const cur = state.readingMap[bookId];
+  const prev = (cur && (cur.status === "reading" || cur.status === "done")) ? cur.status : "reading";
+  await saveProgress(bookId, { prev_status: prev, status: "trash" });
+  renderLogs();
+}
+async function restoreFromTrash(bookId) {
+  const cur = state.readingMap[bookId];
+  const target = (cur && (cur.prev_status === "reading" || cur.prev_status === "done")) ? cur.prev_status : "reading";
+  await saveProgress(bookId, { status: target, prev_status: "" });
+  renderLogs();
+}
+async function hardDeleteFromTrash(bookId) {
+  if (!confirm("이 책의 독서 기록을 완전히 삭제할까요?")) return;
+  await saveProgress(bookId, { status: "unread", prev_status: "", last_page: 1, progress_pct: 0 });
   localStorage.removeItem(`scroll_${bookId}`);
+  renderLogs();
+}
+async function emptyTrash() {
+  const tItems = Object.values(state.readingMap).filter(x => x.status === "trash");
+  if (!tItems.length) return;
+  if (!confirm(`삭제폴더에 있는 ${tItems.length}권의 기록을 일괄 완전삭제할까요?`)) return;
+  for (const it of tItems) {
+    const cur = state.readingMap[it.book_id] || it;
+    const next = { ...cur, status: "unread", prev_status: "", last_page: 1, progress_pct: 0, updated_at: nowKstStr(), updated_ms: Date.now() };
+    state.readingMap[it.book_id] = next;
+    await dbPut("reading", next);
+    localStorage.removeItem(`scroll_${it.book_id}`);
+  }
+  scheduleAutoSync(200);
   renderLogs();
 }
 

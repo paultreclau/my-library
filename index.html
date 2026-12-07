@@ -323,11 +323,6 @@
     <div class="sub-controls" style="flex-wrap:nowrap;justify-content:space-between;align-items:center;gap:6px;">
       <div style="display:flex;gap:4px;flex-wrap:nowrap;align-items:center;min-width:0;overflow-x:auto;">
         <select id="extSel" style="padding:4px 5px;font-size:11.5px;"><option value="all">포맷</option></select>
-        <select id="folderSel" style="padding:4px 5px;font-size:11.5px;">
-          <option value="all">폴더</option>
-          <option value="e-book 01">e-book 01</option>
-          <option value="e-book 02">e-book 02</option>
-        </select>
         <button type="button" class="btn-sm" id="btnRandom" title="랜덤 섞기" style="padding:4px 7px;font-size:13px;line-height:1.1;flex-shrink:0;">🎲</button>
         <button type="button" class="btn-sm" id="btnSortAlpha" title="가나다순 정렬" style="padding:4px 7px;font-size:11.5px;line-height:1.2;flex-shrink:0;">가나다</button>
         <button type="button" class="btn-sm" id="btnDedup" title="중복 책 숨기기" style="padding:4px 7px;font-size:11.5px;line-height:1.2;flex-shrink:0;">중복제외</button>
@@ -833,7 +828,6 @@ function renderBooks() {
   let list = state.books;
   if (state.cat !== "all") list = list.filter(b => b.category === state.cat);
   if (state.ext !== "all") list = list.filter(b => b.ext === state.ext);
-  if (state.folder !== "all") list = list.filter(b => b.folder === state.folder);
   if (state.q) {
     const q = state.q.toLowerCase();
     list = list.filter(b =>
@@ -1690,7 +1684,6 @@ document.getElementById("logFilters").onclick = e => {
 document.getElementById("btnSearch").onclick = () => { state.q = document.getElementById("searchInp").value.trim(); state.page = 1; renderBooks(); };
 document.getElementById("searchInp").addEventListener("keydown", e => { if (e.key === "Enter") { state.q = e.target.value.trim(); state.page = 1; renderBooks(); } });
 document.getElementById("extSel").onchange = e => { state.ext = e.target.value; state.page = 1; renderBooks(); };
-document.getElementById("folderSel").onchange = e => { state.folder = e.target.value; state.page = 1; renderBooks(); };
 function updateSortBtns() {
   const rBtn = document.getElementById("btnRandom");
   const aBtn = document.getElementById("btnSortAlpha");

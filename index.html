@@ -448,10 +448,14 @@
     </div>
 
     <div id="bookContainer"></div>
-    <div class="pager">
+    <div class="pager" id="libPager">
       <button type="button" class="btn-sm" id="prevPage">◀ 이전</button>
       <span id="pageInfo">1 / 1</span>
       <button type="button" class="btn-sm" id="nextPage">다음 ▶</button>
+    </div>
+    <div class="db-links" style="margin-top:12px;justify-content:center;">
+      <a class="db-a" href="https://www.dropbox.com/home/e-book%2001" target="_blank" rel="noopener">📁 e-book 01</a>
+      <a class="db-a" href="https://www.dropbox.com/home/e-book%2002" target="_blank" rel="noopener">📁 e-book 02</a>
     </div>
   </div>
 
@@ -463,7 +467,7 @@
       <button type="button" class="chip active" data-lst="reading">읽는 중</button>
       <button type="button" class="chip" data-lst="done">완독</button>
       <button type="button" class="chip" data-lst="all">전체 기록</button>
-      <button type="button" class="chip" data-lst="trash" id="btnTrashChip">🗑️ 삭제폴더</button>
+      <button type="button" class="chip" data-lst="trash" id="btnTrashChip">✕ 제외함</button>
     </div>
     <div class="grid" id="logGrid"></div>
   </div>
@@ -489,10 +493,6 @@
   </div>
 
   <button type="button" class="btn-chat" style="width:100%;cursor:pointer;" onclick="window.scrollTo({top:0,behavior:'smooth'})">⬆️ 맨 위로</button>
-  <div class="db-links" style="margin-top:10px;justify-content:center;">
-    <a class="db-a" href="https://www.dropbox.com/home/e-book%2001" target="_blank" rel="noopener">📁 e-book 01</a>
-    <a class="db-a" href="https://www.dropbox.com/home/e-book%2002" target="_blank" rel="noopener">📁 e-book 02</a>
-  </div>
 </div>
 
 <!-- Floating Bottom Navigation -->
@@ -557,20 +557,20 @@
     <div id="syncStatus" class="m-note" style="display:none;"></div>
 
     <div class="m-row" style="margin-bottom:8px;">
-      <button type="button" class="m-btn pri" id="btnDbConnect">🔑 Dropbox 로그인 연결</button>
-      <button type="button" class="m-btn" id="btnDbSync">🔄 목록 동기화</button>
+      <button type="button" class="m-btn pri" id="btnDbSync">🔄 목록 동기화</button>
+      <button type="button" class="m-btn" id="btnDupClean">🧹 Dropbox 중복 파일 정리</button>
+    </div>
+    <div class="m-row" style="margin-bottom:8px;">
+      <button type="button" class="m-btn" id="btnForceReload">🔄 앱 화면 새로고침</button>
+      <button type="button" class="m-btn" id="btnDbConnect">🔑 Dropbox 재연결</button>
     </div>
     <div class="m-row" style="margin-bottom:8px;">
       <button type="button" class="m-btn" id="btnExportKey">📤 연결키 복사</button>
       <button type="button" class="m-btn" id="btnImportKey">📥 연결키 붙여넣기</button>
     </div>
     <div class="m-row" style="margin-bottom:8px;">
-      <button type="button" class="m-btn" id="btnBackupDb">☁️ 기록 Dropbox 백업</button>
-      <button type="button" class="m-btn" id="btnRestoreDb">⬇️ 기록 복원</button>
-    </div>
-    <div class="m-row" style="margin-bottom:8px;">
-      <button type="button" class="m-btn" id="btnDupClean">🧹 Dropbox 중복 파일 정리</button>
-      <button type="button" class="m-btn" id="btnForceReload">🔄 앱 화면 새로고침</button>
+      <button type="button" class="m-btn" id="btnBackupDb">☁️ 기록 수동 백업</button>
+      <button type="button" class="m-btn" id="btnRestoreDb">⬇️ 기록 수동 복원</button>
     </div>
     <div class="m-row">
       <button type="button" class="m-btn" id="btnDbDisconnect" style="color:#dc2626;">연결 해제</button>
@@ -1178,6 +1178,8 @@ function updateLibTrashBtn() {
 function renderBooks() {
   updateLibTrashBtn();
   const box = document.getElementById("bookContainer");
+  const pager = document.getElementById("libPager");
+  if (pager) pager.style.display = state.libTrash ? "none" : "";
   if (state.libTrash) {
     const tItems = Object.values(state.readingMap)
       .filter(x => x.status === "trash" && x.trash_scope === "library")
@@ -1280,6 +1282,7 @@ function renderBooks() {
             <div class="lit-title">${esc(m.title)}</div>
             <div class="lit-sub">${authorPart}${esc(it.category || "기타")} · ${esc((it.ext || "").toUpperCase())} ${esc(m.estPages)}${st}</div>
           </div>
+          <button type="button" class="btn-sm" style="padding:3px 6px;flex-shrink:0;" onclick="event.stopPropagation();moveBookToTrash('${esc(it.id)}')" title="삭제폴더로 이동">🗑️</button>
           <span class="lit-arrow">→</span>
         </div>
       `;
@@ -1317,20 +1320,20 @@ function renderBooks() {
 }
 
 function renderLogs() {
-  const titleMap = { reading: "읽고 있는 책", done: "완독한 책", all: "전체 독서 기록", trash: "삭제폴더" };
+  const titleMap = { reading: "읽고 있는 책", done: "완독한 책", all: "전체 독서 기록", trash: "독서 기록 제외함" };
   const secEl = document.getElementById("logSecTitle");
   if (secEl) secEl.textContent = titleMap[state.logFilter] || "읽고 있는 책";
 
-  const trashCount = Object.values(state.readingMap).filter(x => x.status === "trash").length;
+  const trashCount = Object.values(state.readingMap).filter(x => x.status === "trash" && x.trash_scope === "log").length;
   const trashChip = document.getElementById("btnTrashChip");
-  if (trashChip) trashChip.textContent = trashCount ? `🗑️ 삭제폴더 (${trashCount})` : "🗑️ 삭제폴더";
+  if (trashChip) trashChip.textContent = trashCount ? `✕ 제외함 (${trashCount})` : "✕ 제외함";
 
   const grid = document.getElementById("logGrid");
   if (state.logFilter === "trash") {
-    const tItems = Object.values(state.readingMap).filter(x => x.status === "trash");
+    const tItems = Object.values(state.readingMap).filter(x => x.status === "trash" && x.trash_scope === "log");
     tItems.sort((a, b) => (b.updated_at || "").localeCompare(a.updated_at || ""));
     if (!tItems.length) {
-      grid.innerHTML = `<div class="card"><div class="book-meta">삭제폴더가 비어 있습니다.</div></div>`;
+      grid.innerHTML = `<div class="card"><div class="book-meta">제외한 책이 없습니다.</div></div>`;
       return;
     }
     grid.innerHTML = `<div style="display:flex;justify-content:flex-end;margin-bottom:8px;">
@@ -1459,13 +1462,12 @@ async function emptyLibTrash() {
   syncAllViews();
 }
 async function emptyTrash() {
-  const tItems = Object.values(state.readingMap).filter(x => x.status === "trash");
+  const tItems = Object.values(state.readingMap).filter(x => x.status === "trash" && x.trash_scope === "log");
   if (!tItems.length) return;
-  if (!confirm(`삭제폴더에 있는 ${tItems.length}권을 일괄 완전삭제할까요? (Dropbox 원본 파일은 유지됩니다)`)) return;
+  if (!confirm(`제외함의 ${tItems.length}건 기록을 일괄 완전삭제할까요? (서재의 책은 유지됩니다)`)) return;
   for (const it of tItems) {
     const cur = state.readingMap[it.book_id] || it;
-    const finalStatus = cur.trash_scope === "library" ? "hidden" : "unread";
-    const next = { ...cur, status: finalStatus, prev_status: "", trash_scope: "", last_page: 1, progress_pct: 0, updated_at: nowKstStr(), updated_ms: Date.now() };
+    const next = { ...cur, status: "unread", prev_status: "", trash_scope: "", last_page: 1, progress_pct: 0, updated_at: nowKstStr(), updated_ms: Date.now() };
     state.readingMap[it.book_id] = next;
     await dbPut("reading", next);
     localStorage.removeItem(`scroll_${it.book_id}`);

@@ -303,9 +303,6 @@
     <div>
       <h1>📚 내 미니도서관</h1>
     </div>
-    <div class="db-links">
-      <button type="button" class="db-a" id="btnQuickSync" style="cursor:pointer;">⚡ 빠른 동기화</button>
-    </div>
   </header>
 
   <div class="tabs" id="mainTabs">
@@ -1581,7 +1578,6 @@ document.getElementById("btnCopyRedirect").onclick = () => {
 };
 document.getElementById("btnDbConnect").onclick = startDropboxAuth;
 document.getElementById("btnDbSync").onclick = () => syncDropbox(false);
-document.getElementById("btnQuickSync").onclick = () => syncDropbox(false);
 document.getElementById("btnBackupDb").onclick = backupReadingToDropbox;
 document.getElementById("btnRestoreDb").onclick = restoreReadingFromDropbox;
 document.getElementById("btnDbDisconnect").onclick = () => {

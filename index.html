@@ -808,6 +808,82 @@ function classifyBook(pathDisplay, name) {
   return "기타·미분류";
 }
 
+const NON_AUTHOR_TAGS = new Set([
+  "무분류","소설","문학","외국소설","한국소설","일본소설","추리","미스터리","스릴러","공포","SF","판타지","무협","로맨스",
+  "역사","에세이","수필","시","철학","경제","경영","자기계발","인문","사회","과학","예술","만화","분야별정리","분야별 정리",
+  "완결","완","개정판","텍본","e-book","ebook","plaintext","down","19"
+]);
+
+function cleanBracketTag(tag) {
+  return String(tag || "").trim();
+}
+function isLikelyAuthorTag(tag) {
+  const t = cleanBracketTag(tag);
+  if (!t || t.length < 2 || t.length > 24) return false;
+  if (NON_AUTHOR_TAGS.has(t.toLowerCase()) || NON_AUTHOR_TAGS.has(t.replace(/\s+/g, ""))) return false;
+  if (/^\d+$/.test(t)) return false;
+  return true;
+}
+function splitTagTitle(str) {
+  let s = String(str || "").trim();
+  let author = "";
+  const lead = s.match(/^[\[【(]([^\]】)]+)[\]】)]\s*(.+)$/);
+  if (lead) {
+    if (isLikelyAuthorTag(lead[1])) author = lead[1].trim();
+    s = lead[2].trim();
+  }
+  const trail = s.match(/^(.+?)\s*[\[【(]([^\]】)]+)[\]】)]\s*$/);
+  if (trail && !author && isLikelyAuthorTag(trail[2])) {
+    author = trail[2].trim();
+    s = trail[1].trim();
+  }
+  return { title: s, author };
+}
+function extractBookMeta(b) {
+  const r = state.readingMap[b.id] || {};
+  const rawTitle = b.title || "";
+  let { title, author } = splitTagTitle(rawTitle);
+
+  if (!author) {
+    const dash = title.match(/^(.+?)\s+-\s+(.+)$/);
+    if (dash) {
+      const a = dash[1].trim(), t = dash[2].trim();
+      if (a.length >= 2 && a.length <= 15 && t.length >= 2 && !/^\d+$/.test(a)) {
+        author = a;
+        title = t;
+      }
+    }
+  }
+
+  const segs = String(b.path_display || "").split("/").filter(Boolean);
+  const dirs = segs.slice(0, -1).reverse();
+  let folderTitle = "";
+  for (const d of dirs) {
+    if (/^(e-book\s*\d+|book|ebook|plaintext|down|\[분야별\s*정리\]|\[무분류\])$/i.test(d.trim())) continue;
+    if (d.startsWith("★")) {
+      if (!author) author = d.replace(/^★\s*/, "").trim();
+      continue;
+    }
+    const parsed = splitTagTitle(d);
+    if (!author && parsed.author) author = parsed.author;
+    if (!folderTitle && /[가-힣]/.test(parsed.title)) folderTitle = parsed.title;
+    if (author && folderTitle) break;
+  }
+
+  if (!/[가-힣]/.test(title) && folderTitle && title !== folderTitle) {
+    title = `${folderTitle} · ${title}`;
+  }
+  if (r.custom_title) title = r.custom_title;
+  if (r.custom_author) author = r.custom_author;
+  else if (!author && r.detected_author) author = r.detected_author;
+
+  const estPages = (r.total_pages && r.total_pages > 1)
+    ? `${r.total_pages}쪽`
+    : `약 ${Math.max(1, Math.round((b.size || 0) / (b.ext === "pdf" ? 45000 : 1800))).toLocaleString()}쪽`;
+
+  return { title: title || rawTitle, author: author || "", estPages };
+}
+
 function parseEntry(entry, sharedUrl = "") {
   const path = entry.path_display || entry.path_lower || ("/" + (entry.name || ""));
   const parts = path.split("/").filter(Boolean);
@@ -1094,11 +1170,14 @@ function renderBooks() {
   if (state.ext !== "all") list = list.filter(b => b.ext === state.ext);
   if (state.q) {
     const q = state.q.toLowerCase();
-    list = list.filter(b =>
-      b.title.toLowerCase().includes(q) ||
-      b.subfolder.toLowerCase().includes(q) ||
-      b.folder.toLowerCase().includes(q)
-    );
+    list = list.filter(b => {
+      const m = extractBookMeta(b);
+      return b.title.toLowerCase().includes(q) ||
+        m.title.toLowerCase().includes(q) ||
+        m.author.toLowerCase().includes(q) ||
+        b.subfolder.toLowerCase().includes(q) ||
+        b.folder.toLowerCase().includes(q);
+    });
   }
   if (state.dedup) {
     const seen = new Map();
@@ -1120,7 +1199,7 @@ function renderBooks() {
     const rank = new Map(state.randomOrder.map((id, i) => [id, i]));
     list = [...list].sort((a, b) => (rank.get(a.id) ?? 999999) - (rank.get(b.id) ?? 999999));
   } else {
-    list = [...list].sort((a, b) => a.title.localeCompare(b.title, "ko"));
+    list = [...list].sort((a, b) => extractBookMeta(a).title.localeCompare(extractBookMeta(b).title, "ko"));
   }
 
   const total = list.length;
@@ -1141,13 +1220,15 @@ function renderBooks() {
     const startIdx = (state.page - 1) * limit;
     box.innerHTML = `<div class="lit-list">` + items.map((it, idx) => {
       const r = state.readingMap[it.id] || {};
+      const m = extractBookMeta(it);
       const st = r.status === "done" ? " · 완독" : r.status === "reading" ? ` · ${r.progress_pct || 0}%` : "";
+      const authorPart = m.author ? `${esc(m.author)} · ` : "";
       return `
         <div class="lit-row" onclick="openReader('${esc(it.id)}', ${r.last_page || 1})">
           <div class="lit-num">${startIdx + idx + 1}</div>
           <div class="lit-main">
-            <div class="lit-title">${esc(it.title)}</div>
-            <div class="lit-sub">${esc(it.category || "기타")} · ${esc((it.ext || "").toUpperCase())} ${esc(it.size_human)}${st}</div>
+            <div class="lit-title">${esc(m.title)}</div>
+            <div class="lit-sub">${authorPart}${esc(it.category || "기타")} · ${esc((it.ext || "").toUpperCase())} ${esc(m.estPages)}${st}</div>
           </div>
           <span class="lit-arrow">→</span>
         </div>
@@ -1157,18 +1238,21 @@ function renderBooks() {
   }
   box.innerHTML = `<div class="grid">` + items.map(it => {
     const r = state.readingMap[it.id] || {};
+    const m = extractBookMeta(it);
     const stPill = r.status === "done"
       ? `<span class="pill green">완독</span>`
       : r.status === "reading"
       ? `<span class="pill blue">읽는 중 ${r.progress_pct || 0}%</span>` : "";
+    const authorPill = m.author ? `<span class="pill orange">${esc(m.author)}</span>` : "";
     return `
       <div class="card">
         <div class="badges">
           <span class="pill accent">${esc(it.category || "기타")}</span>
-          <span class="pill gray">${esc((it.ext || "").toUpperCase())} · ${esc(it.size_human)}</span>
+          ${authorPill}
+          <span class="pill gray">${esc((it.ext || "").toUpperCase())} · ${esc(m.estPages)}</span>
           ${stPill}
         </div>
-        <div class="book-title">${esc(it.title)}</div>
+        <div class="book-title">${esc(m.title)}</div>
         <div class="book-meta">${esc(it.folder)}${it.subfolder ? " / " + esc(it.subfolder) : ""}</div>
         <div class="card-foot">
           <button type="button" class="btn-sm read" onclick="openReader('${esc(it.id)}', ${r.last_page || 1})">📖 바로 읽기</button>
@@ -1561,6 +1645,14 @@ async function fetchBookContent(book) {
   }
   let text = decodeText(buf);
   if (book.ext === "htm" || book.ext === "html") text = stripHtml(text);
+  const headMatch = text.slice(0, 800).match(/(?:^|\n)\s*(?:저자|지은이|글쓴이|작가|Author)\s*[:：]\s*([^\n\r]{1,28})/i);
+  if (headMatch && headMatch[1]) {
+    const det = headMatch[1].trim();
+    const curR = state.readingMap[book.id];
+    if (det && (!curR || !curR.detected_author)) {
+      saveProgress(book.id, { detected_author: det });
+    }
+  }
   await dbPut("cache", { book_id: book.id, text, at: Date.now() });
   return { mode: "text", text };
 }

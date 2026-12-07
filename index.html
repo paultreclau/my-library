@@ -785,19 +785,20 @@ function classifyBook(pathDisplay, name) {
   return "기타·미분류";
 }
 
-function parseEntry(entry) {
-  const path = entry.path_display || entry.path_lower || "";
+function parseEntry(entry, sharedUrl = "") {
+  const path = entry.path_display || entry.path_lower || ("/" + (entry.name || ""));
   const parts = path.split("/").filter(Boolean);
-  const folder = parts[0] || "";
+  const folder = sharedUrl ? ("공유: " + (parts[0] || "book")) : (parts[0] || "");
   const subfolder = parts.length > 2 ? parts.slice(1, -1).join(" / ") : "";
   const fileName = entry.name || parts[parts.length - 1] || "";
   const dot = fileName.lastIndexOf(".");
   const ext = dot > 0 ? fileName.slice(dot + 1).toLowerCase() : "";
   const title = dot > 0 ? fileName.slice(0, dot) : fileName;
   return {
-    id: entry.id || path,
-    path_lower: entry.path_lower,
+    id: entry.id || (sharedUrl ? sharedUrl + "::" + path : path),
+    path_lower: entry.path_lower || path.toLowerCase(),
     path_display: path,
+    shared_url: sharedUrl || "",
     folder,
     subfolder,
     category: classifyBook(path, title),
@@ -902,11 +903,14 @@ function setSyncStatus(msg) {
 async function syncDropbox(forceFull = false) {
   const tok = await getValidToken();
   if (!tok) { openSyncModal("먼저 Dropbox 로그인을 연결해 주세요."); return; }
+  const inputFolders = document.getElementById("dbFolders")?.value?.trim();
+  if (inputFolders) localStorage.setItem("db_folders", inputFolders);
   const folders = (localStorage.getItem("db_folders") || "/e-book 01, /e-book 02")
     .split(",").map(s => s.trim()).filter(Boolean);
 
   let totalAdded = 0;
   for (const folder of folders) {
+    const isShared = /^https?:\/\//i.test(folder);
     const cursorKey = "cursor_" + folder;
     const savedCursor = forceFull ? null : (await dbGet("meta", cursorKey))?.val;
     let cursor = savedCursor;
@@ -917,7 +921,9 @@ async function syncDropbox(forceFull = false) {
       let url, payload;
       if (first && !savedCursor) {
         url = "https://api.dropboxapi.com/2/files/list_folder";
-        payload = { path: folder, recursive: true, limit: 2000 };
+        payload = isShared
+          ? { path: "", shared_link: { url: folder }, recursive: true, limit: 2000 }
+          : { path: folder, recursive: true, limit: 2000 };
       } else {
         url = "https://api.dropboxapi.com/2/files/list_folder/continue";
         payload = { cursor };
@@ -930,16 +936,21 @@ async function syncDropbox(forceFull = false) {
       });
       if (!res.ok) {
         if (res.status === 409 && savedCursor) { return syncDropbox(true); }
-        setSyncStatus("동기화 오류 (" + res.status + "): 폴더 경로 확인");
+        const errTxt = await res.text().catch(() => "");
+        if (errTxt.includes("sharing.read")) {
+          setSyncStatus("⚠️ 공유 링크 읽기 권한(sharing.read)이 꺼져 있습니다. Dropbox 개발자 페이지 Permissions에서 sharing.read 체크 후 Safari에서 다시 로그인해 주세요.");
+        } else {
+          setSyncStatus("동기화 오류 (" + res.status + "): 폴더 경로 또는 공유 링크를 확인해 주세요.");
+        }
         return;
       }
       const d = await res.json();
       for (const ent of d.entries || []) {
         if (ent[".tag"] === "deleted") {
-          const all = state.books.filter(b => b.path_lower === ent.path_lower);
+          const all = state.books.filter(b => b.path_lower === ent.path_lower && (b.shared_url || "") === (isShared ? folder : ""));
           for (const b of all) await dbDel("books", b.id);
         } else if (ent[".tag"] === "file") {
-          const parsed = parseEntry(ent);
+          const parsed = parseEntry(ent, isShared ? folder : "");
           if (ALLOWED_EXTS.has(parsed.ext)) {
             await dbPut("books", parsed);
             totalAdded++;
@@ -1390,14 +1401,26 @@ async function fetchBookContent(book) {
   if (cached && cached.text) return cached;
   const tok = await getValidToken();
   if (!tok) throw new Error("Dropbox 로그인이 만료되었습니다. 상단 동기화에서 다시 연결해 주세요.");
-  const targetPath = (book.id && book.id.startsWith("id:")) ? book.id : (book.path_lower || book.id);
-  const res = await fetch("https://content.dropboxapi.com/2/files/download", {
-    method: "POST",
-    headers: {
-      Authorization: "Bearer " + tok,
-      "Dropbox-API-Arg": httpHeaderSafeJson({ path: targetPath })
-    }
-  });
+  let res;
+  if (book.shared_url) {
+    const relPath = book.path_display || book.path_lower || ("/" + book.name);
+    res = await fetch("https://content.dropboxapi.com/2/sharing/get_shared_link_file", {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer " + tok,
+        "Dropbox-API-Arg": httpHeaderSafeJson({ url: book.shared_url, path: relPath.startsWith("/") ? relPath : "/" + relPath })
+      }
+    });
+  } else {
+    const targetPath = (book.id && book.id.startsWith("id:")) ? book.id : (book.path_lower || book.id);
+    res = await fetch("https://content.dropboxapi.com/2/files/download", {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer " + tok,
+        "Dropbox-API-Arg": httpHeaderSafeJson({ path: targetPath })
+      }
+    });
+  }
   if (!res.ok) throw new Error("파일 다운로드 실패 (" + res.status + ")");
   const buf = await res.arrayBuffer();
   if (book.ext === "pdf") {

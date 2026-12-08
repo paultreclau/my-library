@@ -185,6 +185,8 @@
   }
   .badges { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 6px; }
   .pill { font-size: 10.5px; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
+  button.pill { border: none; font-family: inherit; cursor: pointer; }
+  button.pill:active { opacity: 0.75; }
   .pill.accent { background: var(--accent-bg); color: var(--accent); }
   .pill.green { background: var(--green-bg); color: var(--green); }
   .pill.blue { background: var(--blue-bg); color: var(--blue); }
@@ -1295,11 +1297,12 @@ function renderBooks() {
       ? `<span class="pill green">완독</span>`
       : r.status === "reading"
       ? `<span class="pill blue">읽는 중 ${r.progress_pct || 0}%</span>` : "";
-    const authorPill = m.author ? `<span class="pill orange">${esc(m.author)}</span>` : "";
+    const catName = it.category || "기타";
+    const authorPill = m.author ? `<button type="button" class="pill orange" onclick="filterByAuthorBadge('${esc(m.author)}')">${esc(m.author)}</button>` : "";
     return `
       <div class="card">
         <div class="badges">
-          <span class="pill accent">${esc(it.category || "기타")}</span>
+          <button type="button" class="pill accent" onclick="filterByCategoryBadge('${esc(catName)}')">${esc(catName)}</button>
           ${authorPill}
           <span class="pill gray">${esc((it.ext || "").toUpperCase())} · ${esc(m.estPages)}</span>
           ${stPill}
@@ -2548,6 +2551,27 @@ document.getElementById("noteFilters").onclick = e => {
   document.querySelectorAll("#noteFilters .chip").forEach(b => b.classList.toggle("active", b === btn));
   renderNotesTab();
 };
+function filterByCategoryBadge(cat) {
+  state.cat = cat || "all";
+  state.page = 1;
+  document.querySelectorAll("#catChips .chip").forEach(b => {
+    const active = b.dataset.cat === state.cat;
+    b.classList.toggle("active", active);
+    if (active) b.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+  });
+  renderBooks();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+function filterByAuthorBadge(author) {
+  state.q = author || "";
+  const inp = document.getElementById("searchInp");
+  if (inp) inp.value = state.q;
+  state.cat = "all";
+  state.page = 1;
+  document.querySelectorAll("#catChips .chip").forEach(b => b.classList.toggle("active", b.dataset.cat === "all"));
+  renderBooks();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
 document.getElementById("catChips").onclick = e => {
   const btn = e.target.closest(".chip");
   if (!btn) return;

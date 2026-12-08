@@ -2558,6 +2558,9 @@ function openBrowseTabIfNeeded() {
 }
 function filterByCategoryBadge(cat) {
   openBrowseTabIfNeeded();
+  state.q = "";
+  const inp = document.getElementById("searchInp");
+  if (inp) inp.value = "";
   state.cat = cat || "all";
   state.page = 1;
   document.querySelectorAll("#catChips .chip").forEach(b => {

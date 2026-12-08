@@ -1349,7 +1349,7 @@ function renderLogs() {
       <div class="badges" style="justify-content:space-between;align-items:center;">
         <div style="display:flex;flex-wrap:wrap;gap:5px;">
           ${stBadge}
-          ${m.author ? `<span class="pill orange">${esc(m.author)}</span>` : ""}
+          ${m.author ? `<button type="button" class="pill orange" onclick="filterByAuthorBadge('${esc(m.author)}')">${esc(m.author)}</button>` : ""}
           <span class="pill gray">${esc((it.ext || "").toUpperCase())} · ${esc(m.estPages)} · ${it.progress_pct || 0}%</span>
           ${it.rating ? `<span class="pill orange">${"★".repeat(it.rating)}</span>` : ""}
         </div>
@@ -1464,7 +1464,7 @@ function renderFavs() {
       <div class="badges" style="justify-content:space-between;align-items:center;">
         <div style="display:flex;flex-wrap:wrap;gap:5px;">
           <span class="pill orange">⭐ 즐겨찾기</span>
-          ${m.author ? `<span class="pill orange">${esc(m.author)}</span>` : ""}
+          ${m.author ? `<button type="button" class="pill orange" onclick="filterByAuthorBadge('${esc(m.author)}')">${esc(m.author)}</button>` : ""}
           <span class="pill gray">${esc((it.ext || "").toUpperCase())} · ${esc(m.estPages)}${it.status === "reading" || it.status === "done" ? ` · ${it.progress_pct || 0}%` : ""}</span>
           ${it.rating ? `<span class="pill orange">${"★".repeat(it.rating)}</span>` : ""}
         </div>
@@ -2551,7 +2551,12 @@ document.getElementById("noteFilters").onclick = e => {
   document.querySelectorAll("#noteFilters .chip").forEach(b => b.classList.toggle("active", b === btn));
   renderNotesTab();
 };
+function openBrowseTabIfNeeded() {
+  const browseBtn = document.querySelector('.nav-btn[data-tab="browse"]');
+  if (browseBtn && !browseBtn.classList.contains("active")) browseBtn.click();
+}
 function filterByCategoryBadge(cat) {
+  openBrowseTabIfNeeded();
   state.cat = cat || "all";
   state.page = 1;
   document.querySelectorAll("#catChips .chip").forEach(b => {
@@ -2563,6 +2568,7 @@ function filterByCategoryBadge(cat) {
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 function filterByAuthorBadge(author) {
+  openBrowseTabIfNeeded();
   state.q = author || "";
   const inp = document.getElementById("searchInp");
   if (inp) inp.value = state.q;

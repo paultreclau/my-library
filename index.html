@@ -428,11 +428,12 @@
 
   <div id="viewBrowse" style="display:none;">
     <div class="search-bar">
-      <div class="search-wrap">
+      <div class="search-wrap" style="position:relative;">
         <span class="search-ico">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
         </span>
-        <input class="search-inp" id="searchInp" type="search" placeholder="제목, 작가, 폴더 검색 (예: 무라카미, 칼뱅)">
+        <input class="search-inp" id="searchInp" type="search" placeholder="제목, 작가, 폴더 검색 (예: 무라카미, 칼뱅)" style="padding-right:30px;">
+        <button type="button" id="btnClearSearch" title="검색 지우기" style="display:none;position:absolute;right:8px;top:50%;transform:translateY(-50%);border:none;background:none;color:var(--sub);font-size:14px;padding:4px 6px;cursor:pointer;line-height:1;">✕</button>
       </div>
       <button type="button" class="btn-search" id="btnSearch">검색</button>
     </div>
@@ -1276,13 +1277,15 @@ function renderBooks() {
       const r = state.readingMap[it.id] || {};
       const m = extractBookMeta(it);
       const st = r.status === "done" ? " · 완독" : r.status === "reading" ? ` · ${r.progress_pct || 0}%` : "";
-      const authorPart = m.author ? `${esc(m.author)} · ` : "";
+      const catName = it.category || "기타";
+      const authorPart = m.author ? `<button type="button" onclick="event.stopPropagation();filterByAuthorBadge('${esc(m.author)}')" style="border:none;background:none;padding:0;font:inherit;color:var(--orange);font-weight:600;cursor:pointer;">${esc(m.author)}</button> · ` : "";
+      const catPart = `<button type="button" onclick="event.stopPropagation();filterByCategoryBadge('${esc(catName)}')" style="border:none;background:none;padding:0;font:inherit;color:var(--accent);font-weight:600;cursor:pointer;">${esc(catName)}</button>`;
       return `
         <div class="lit-row" onclick="openReader('${esc(it.id)}', ${r.last_page || 1})">
           <div class="lit-num">${startIdx + idx + 1}</div>
           <div class="lit-main">
             <div class="lit-title">${esc(m.title)}</div>
-            <div class="lit-sub">${authorPart}${esc(it.category || "기타")} · ${esc((it.ext || "").toUpperCase())} ${esc(m.estPages)}${st}</div>
+            <div class="lit-sub">${authorPart}${catPart} · ${esc((it.ext || "").toUpperCase())} ${esc(m.estPages)}${st}</div>
           </div>
           <button type="button" class="btn-sm" style="padding:3px 6px;flex-shrink:0;" onclick="event.stopPropagation();moveBookToTrash('${esc(it.id)}')" title="삭제폴더로 이동">🗑️</button>
           <span class="lit-arrow">→</span>
@@ -1309,7 +1312,7 @@ function renderBooks() {
           ${stPill}
         </div>
         <div class="book-title">${esc(m.title)}</div>
-        <div class="book-meta">${esc(it.folder)}${it.subfolder ? " / " + esc(it.subfolder) : ""}</div>
+        <button type="button" class="book-meta" onclick="filterByFolderBadge('${esc(it.subfolder || it.folder)}')" style="border:none;background:none;padding:0;text-align:left;font-family:inherit;cursor:pointer;display:block;width:100%;" title="같은 폴더 책 모아보기">${esc(it.folder)}${it.subfolder ? " / " + esc(it.subfolder) : ""}</button>
         <div class="card-foot">
           <button type="button" class="btn-sm read" onclick="openReader('${esc(it.id)}', ${r.last_page || 1})">📖 바로 읽기</button>
           <div style="display:flex;gap:5px;">
@@ -2530,6 +2533,10 @@ document.getElementById("viewToggle").onclick = e => {
 document.getElementById("mainTabs").onclick = e => {
   const btn = e.target.closest(".nav-btn");
   if (!btn) return;
+  if (state.tab === btn.dataset.tab) {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    return;
+  }
   document.querySelectorAll("#mainTabs .nav-btn").forEach(b => b.classList.remove("active"));
   btn.classList.add("active");
   state.tab = btn.dataset.tab;
@@ -2552,6 +2559,11 @@ document.getElementById("noteFilters").onclick = e => {
   document.querySelectorAll("#noteFilters .chip").forEach(b => b.classList.toggle("active", b === btn));
   renderNotesTab();
 };
+function syncSearchClearBtn() {
+  const inp = document.getElementById("searchInp");
+  const clr = document.getElementById("btnClearSearch");
+  if (inp && clr) clr.style.display = inp.value.trim() ? "block" : "none";
+}
 function openBrowseTabIfNeeded() {
   const browseBtn = document.querySelector('.nav-btn[data-tab="browse"]');
   if (browseBtn && !browseBtn.classList.contains("active")) browseBtn.click();
@@ -2561,6 +2573,7 @@ function filterByCategoryBadge(cat) {
   state.q = "";
   const inp = document.getElementById("searchInp");
   if (inp) inp.value = "";
+  syncSearchClearBtn();
   state.cat = cat || "all";
   state.page = 1;
   document.querySelectorAll("#catChips .chip").forEach(b => {
@@ -2576,6 +2589,20 @@ function filterByAuthorBadge(author) {
   state.q = author || "";
   const inp = document.getElementById("searchInp");
   if (inp) inp.value = state.q;
+  syncSearchClearBtn();
+  state.cat = "all";
+  state.page = 1;
+  document.querySelectorAll("#catChips .chip").forEach(b => b.classList.toggle("active", b.dataset.cat === "all"));
+  renderBooks();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+function filterByFolderBadge(folder) {
+  if (!folder) return;
+  openBrowseTabIfNeeded();
+  state.q = folder;
+  const inp = document.getElementById("searchInp");
+  if (inp) inp.value = state.q;
+  syncSearchClearBtn();
   state.cat = "all";
   state.page = 1;
   document.querySelectorAll("#catChips .chip").forEach(b => b.classList.toggle("active", b.dataset.cat === "all"));
@@ -2597,8 +2624,17 @@ document.getElementById("logFilters").onclick = e => {
   document.querySelectorAll("#logFilters .chip").forEach(b => b.classList.toggle("active", b === btn));
   renderLogs();
 };
-document.getElementById("btnSearch").onclick = () => { state.q = document.getElementById("searchInp").value.trim(); state.page = 1; renderBooks(); };
-document.getElementById("searchInp").addEventListener("keydown", e => { if (e.key === "Enter") { state.q = e.target.value.trim(); state.page = 1; renderBooks(); } });
+document.getElementById("btnSearch").onclick = () => { state.q = document.getElementById("searchInp").value.trim(); state.page = 1; syncSearchClearBtn(); renderBooks(); };
+document.getElementById("searchInp").addEventListener("input", syncSearchClearBtn);
+document.getElementById("searchInp").addEventListener("keydown", e => { if (e.key === "Enter") { state.q = e.target.value.trim(); state.page = 1; syncSearchClearBtn(); renderBooks(); } });
+document.getElementById("btnClearSearch").onclick = () => {
+  state.q = "";
+  const inp = document.getElementById("searchInp");
+  if (inp) inp.value = "";
+  syncSearchClearBtn();
+  state.page = 1;
+  renderBooks();
+};
 document.getElementById("extSel").onchange = e => { state.ext = e.target.value; state.page = 1; renderBooks(); };
 function updateSortBtns() {
   const rBtn = document.getElementById("btnRandom");
@@ -2711,6 +2747,7 @@ applyAppTheme();
       state.q = "";
       const inp = document.getElementById("searchInp");
       if (inp) inp.value = "";
+      syncSearchClearBtn();
       state.cat = "all";
       state.page = 1;
       document.querySelectorAll("#catChips .chip").forEach(b => b.classList.toggle("active", b.dataset.cat === "all"));

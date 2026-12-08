@@ -355,12 +355,18 @@
   .r-hl-fab {
     display: none; position: fixed; left: 50%; transform: translateX(-50%);
     bottom: calc(64px + env(safe-area-inset-bottom)); z-index: 1010;
-    background: #1c1917; color: #fef08a; border: 1px solid rgba(250,204,21,.5);
-    padding: 8px 16px; border-radius: 999px; font-family: inherit;
-    font-size: 13px; font-weight: 800; box-shadow: 0 4px 14px rgba(0,0,0,.28);
-    cursor: pointer;
+    background: #1c1917; color: #fef08a; border: 1px solid rgba(250,204,21,.45);
+    padding: 5px 8px; border-radius: 999px; font-family: inherit;
+    box-shadow: 0 4px 16px rgba(0,0,0,.32);
   }
-  .r-hl-fab.show { display: inline-flex; align-items: center; gap: 5px; }
+  .r-hl-fab.show { display: inline-flex; align-items: center; gap: 6px; }
+  .r-hl-fab button {
+    border: none; background: rgba(255,255,255,.08); color: #fef08a;
+    padding: 6px 12px; border-radius: 999px; font-family: inherit;
+    font-size: 12.5px; font-weight: 800; cursor: pointer; white-space: nowrap;
+  }
+  .r-hl-fab button.ai-sel { color: #bae6fd; background: rgba(56,189,248,.16); }
+  .r-hl-fab button:active { opacity: .75; }
   .r-foot {
     display: flex; flex-direction: column; gap: 6px;
     padding: 8px 14px 10px; border-top: 1px solid rgba(128,128,128,.22); font-size: 12.5px;
@@ -548,6 +554,19 @@
     </div>
 
     <div class="m-field">
+      <label class="m-label" style="display:flex;align-items:center;justify-content:space-between;cursor:pointer;">
+        <span>🧹 책 열 때 줄바꿈·공백 자동 정리 (무료)</span>
+        <input type="checkbox" id="chkAutoClean" checked style="accent-color:var(--accent);width:18px;height:18px;">
+      </label>
+    </div>
+
+    <div class="m-field">
+      <label class="m-label">✨ AI 문장 교정 API 키 (이 기기 브라우저에만 저장)</label>
+      <input type="password" class="m-input" id="inpGeminiKey" placeholder="Google AI Studio 키 (1순위 · AIza...)" style="margin-bottom:6px;" autocomplete="off">
+      <input type="password" class="m-input" id="inpOneAiKey" placeholder="One AI 키 (백업용 · sk-...)" autocomplete="off">
+    </div>
+
+    <div class="m-field">
       <label class="m-label">앱 전체 색 테마</label>
       <div class="m-row" id="appThemeBtns">
         <button type="button" class="m-btn" data-at="auto">시스템</button>
@@ -611,6 +630,7 @@
     <div class="r-tools">
       <button type="button" class="r-btn" id="rBookmarkBtn" title="이 위치 북마크">🔖</button>
       <button type="button" class="r-btn" id="rUnwrapBtn" title="문장 줄바꿈 정리">줄정리</button>
+      <button type="button" class="r-btn" id="rAiFixBtn" title="현재 구간 AI 오타·띄어쓰기 교정">✨ 교정</button>
       <button type="button" class="r-btn" id="rTheme">테마</button>
       <button type="button" class="r-btn" id="rFontToggle">Aa 서체</button>
       <button type="button" class="r-btn" id="rNoteToggle">📝 메모</button>
@@ -665,7 +685,10 @@
   </div>
   <div class="r-body" id="rBody">불러오는 중...</div>
   <button type="button" class="r-mini-exit" id="rMiniExit" aria-label="서재로">&lt;</button>
-  <button type="button" class="r-hl-fab" id="rHlFab">🖍️ 형광펜 마킹</button>
+  <div class="r-hl-fab" id="rHlFab">
+    <button type="button" id="rHlMarkBtn">🖍️ 형광펜</button>
+    <button type="button" class="ai-sel" id="rSelAiFixBtn">✨ 문장 교정</button>
+  </div>
   <div class="r-hl-pop" id="rHlPop">
     <span id="rHlPopTxt" style="max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></span>
     <button type="button" class="r-btn" id="rHlDelBtn" style="color:#fca5a5;border-color:rgba(252,165,165,.4);">🗑️ 삭제</button>
@@ -721,7 +744,9 @@ const state = {
   readerExt: "",
   restoringScroll: false,
   focusMode: true,
-  unwrapLines: localStorage.getItem("lib_unwrap") === "1",
+  unwrapLines: localStorage.getItem("lib_unwrap") === null ? (localStorage.getItem("lib_auto_clean") !== "0") : (localStorage.getItem("lib_unwrap") === "1"),
+  aiFixes: {},
+  aiShowFixed: true,
   fontFamily: localStorage.getItem("lib_font_fam") || "batang",
   fontSize: Number(localStorage.getItem("lib_font") || 16),
   lineHeight: Number(localStorage.getItem("lib_lh") || 1.85),
@@ -1585,7 +1610,7 @@ function getBookPrefs(bookId) {
       fontSize: p.fontSize || state.fontSize,
       lineHeight: p.lineHeight || state.lineHeight,
       themeIdx: p.themeIdx ?? state.themeIdx,
-      unwrapLines: p.unwrapLines ?? (localStorage.getItem("lib_unwrap") === "1"),
+      unwrapLines: p.unwrapLines ?? (localStorage.getItem("lib_unwrap") === null ? isAutoCleanOn() : localStorage.getItem("lib_unwrap") === "1"),
       fontFamily: p.fontFamily || localStorage.getItem("lib_font_fam") || "serif"
     };
   } catch {}
@@ -1593,7 +1618,7 @@ function getBookPrefs(bookId) {
     fontSize: Number(localStorage.getItem("lib_font") || 16),
     lineHeight: Number(localStorage.getItem("lib_lh") || 1.85),
     themeIdx: Number(localStorage.getItem("lib_theme") || 0),
-    unwrapLines: localStorage.getItem("lib_unwrap") === "1",
+    unwrapLines: localStorage.getItem("lib_unwrap") === null ? isAutoCleanOn() : localStorage.getItem("lib_unwrap") === "1",
     fontFamily: localStorage.getItem("lib_font_fam") || "serif"
   };
 }
@@ -1607,8 +1632,19 @@ function saveBookPrefs() {
     fontFamily: state.fontFamily
   }));
 }
+function isAutoCleanOn() {
+  return localStorage.getItem("lib_auto_clean") !== "0";
+}
+function autoCleanText(raw) {
+  return String(raw || "")
+    .replace(/[\u200B-\u200D\uFEFF]/g, "")
+    .replace(/\r\n/g, "\n")
+    .replace(/\r/g, "\n")
+    .replace(/[ \t]{2,}/g, " ")
+    .replace(/\n{3,}/g, "\n\n");
+}
 function unwrapKoreanText(raw) {
-  const lines = String(raw || "").replace(/\r\n/g, "\n").replace(/\r/g, "\n").split("\n");
+  const lines = autoCleanText(raw).split("\n");
   const out = [];
   let buf = "";
   const endPunct = /[.?!…"”’'"」』)\]]\s*$/;
@@ -1637,7 +1673,8 @@ function unwrapKoreanText(raw) {
   return out.join("\n").replace(/\n{3,}/g, "\n\n");
 }
 function applyUnwrapAndPaginate() {
-  const txt = state.unwrapLines ? unwrapKoreanText(state.readerRawText) : state.readerRawText;
+  const base = isAutoCleanOn() ? autoCleanText(state.readerRawText) : state.readerRawText;
+  const txt = state.unwrapLines ? unwrapKoreanText(base) : base;
   state.readerPages = paginateText(txt);
   state.readerTotalPages = state.readerPages.length;
   if (state.readerPage > state.readerTotalPages) state.readerPage = state.readerTotalPages;
@@ -1758,6 +1795,12 @@ async function openReader(bookId, page = 1, openMemo = false) {
       return;
     }
     state.readerRawText = res.text;
+    state.aiFixes = {};
+    state.aiShowFixed = true;
+    try {
+      const fx = await dbGet("meta", `ai_fix_${book.id}`);
+      if (fx && fx.pages) state.aiFixes = fx.pages;
+    } catch {}
     applyUnwrapAndPaginate();
     await renderReaderPage(true);
     if (openMemo) document.getElementById("rMemo").focus();
@@ -1842,7 +1885,15 @@ async function renderReaderPage(restoreSaved = false, targetScrollPct = null) {
   const pct = Math.round((page / total) * 1000) / 10;
 
   const rBodyEl = document.getElementById("rBody");
-  rBodyEl.innerHTML = applyHighlightsHtml(state.readerPages[page - 1] || "", state.readerBookId, page);
+  const hasFix = !!(state.aiFixes && state.aiFixes[page]);
+  const displayTxt = (hasFix && state.aiShowFixed) ? state.aiFixes[page] : (state.readerPages[page - 1] || "");
+  rBodyEl.innerHTML = applyHighlightsHtml(displayTxt, state.readerBookId, page);
+  const aiBtn = document.getElementById("rAiFixBtn");
+  if (aiBtn) {
+    aiBtn.textContent = (hasFix && state.aiShowFixed) ? "✨ 교정 ✓" : "✨ 교정";
+    aiBtn.style.background = (hasFix && state.aiShowFixed) ? "var(--accent)" : "";
+    aiBtn.style.color = (hasFix && state.aiShowFixed) ? "#fff" : "";
+  }
 
   let scrollPctToApply = targetScrollPct;
   if (restoreSaved && scrollPctToApply === null) {
@@ -1900,7 +1951,7 @@ document.addEventListener("selectionchange", () => {
     fab.classList.remove("show");
   }
 });
-document.getElementById("rHlFab").onclick = () => {
+document.getElementById("rHlMarkBtn").onclick = () => {
   if (!_selectedText || !state.readerBookId) return;
   const list = getHighlights(state.readerBookId);
   list.unshift({ page: state.readerPage, text: _selectedText, title: state.readerTitle || "", at: Date.now() });
@@ -1908,6 +1959,113 @@ document.getElementById("rHlFab").onclick = () => {
   if (window.getSelection) window.getSelection().removeAllRanges();
   document.getElementById("rHlFab").classList.remove("show");
   renderReaderPage(false, getScrollPct());
+};
+
+async function saveAiFixesForBook() {
+  if (!state.readerBookId) return;
+  await dbPut("meta", { key: `ai_fix_${state.readerBookId}`, pages: state.aiFixes || {} });
+}
+
+async function callProofreadAI(text, mode) {
+  const gemKey = (localStorage.getItem("lib_gemini_key") || "").trim();
+  const oneKey = (localStorage.getItem("lib_oneai_key") || "").trim();
+  if (!gemKey && !oneKey) {
+    throw new Error("설정(⚙️)에서 Google AI Studio 또는 One AI 키를 먼저 저장해 주세요.");
+  }
+  const sysPrompt = mode === "selection"
+    ? "당신은 한국어 문장 교정기입니다. 사용자가 선택한 텍스트의 오타, 깨진 글자, 띄어쓰기, 문장부호만 자연스럽게 교정하세요. 원문의 뜻·말투·어휘는 절대 바꾸거나 요약하지 말고, 교정된 본문 텍스트만 출력하세요."
+    : "당신은 한국어 전자책 교정기입니다. 주어진 텍스트의 오타, OCR 깨짐, 띄어쓰기, 문장부호, 어색한 줄바꿈만 정확히 교정하세요. 내용을 절대 요약·생략·추가·각색하지 말고, 교정된 본문 텍스트만 그대로 출력하세요.";
+
+  if (gemKey) {
+    try {
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(gemKey)}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: `${sysPrompt}\n\n[원문]\n${text}` }] }],
+          generationConfig: { temperature: 0.1 }
+        })
+      });
+      if (!res.ok) throw new Error(`Gemini HTTP ${res.status}`);
+      const data = await res.json();
+      const out = (data?.candidates?.[0]?.content?.parts?.[0]?.text || "").trim();
+      if (out) return out;
+    } catch (e) {
+      if (!oneKey) throw e;
+    }
+  }
+  const res = await fetch("https://api.oneaiapikey.com/v1/chat/completions", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${oneKey}` },
+    body: JSON.stringify({
+      model: "qwen3.8-27b-uncensored:free",
+      temperature: 0.1,
+      messages: [
+        { role: "system", content: sysPrompt },
+        { role: "user", content: text }
+      ]
+    })
+  });
+  if (!res.ok) throw new Error(`One AI HTTP ${res.status}`);
+  const data = await res.json();
+  const out = (data?.choices?.[0]?.message?.content || "").trim();
+  if (!out) throw new Error("교정 결과가 비어 있습니다.");
+  return out;
+}
+
+document.getElementById("rAiFixBtn").onclick = async () => {
+  const page = state.readerPage;
+  if (!state.readerBookId) return;
+  if (state.aiFixes && state.aiFixes[page]) {
+    state.aiShowFixed = !state.aiShowFixed;
+    renderReaderPage(false, getScrollPct());
+    return;
+  }
+  const srcText = state.readerPages[page - 1] || "";
+  if (!srcText.trim()) return;
+  const btn = document.getElementById("rAiFixBtn");
+  btn.disabled = true;
+  btn.textContent = "⏳ 교정중";
+  try {
+    const fixed = await callProofreadAI(srcText, "page");
+    if (!state.aiFixes) state.aiFixes = {};
+    state.aiFixes[page] = fixed;
+    state.aiShowFixed = true;
+    await saveAiFixesForBook();
+    renderReaderPage(false, getScrollPct());
+  } catch (err) {
+    setSyncStatus(err.message || "AI 교정에 실패했습니다.", true);
+    document.getElementById("modalSync").classList.add("open");
+  } finally {
+    btn.disabled = false;
+  }
+};
+
+document.getElementById("rSelAiFixBtn").onclick = async () => {
+  if (!_selectedText || !state.readerBookId) return;
+  const targetText = _selectedText;
+  const page = state.readerPage;
+  const btn = document.getElementById("rSelAiFixBtn");
+  btn.disabled = true;
+  btn.textContent = "⏳ 교정중";
+  try {
+    const fixedSel = await callProofreadAI(targetText, "selection");
+    const curText = (state.aiFixes && state.aiFixes[page]) ? state.aiFixes[page] : (state.readerPages[page - 1] || "");
+    const nextText = curText.includes(targetText) ? curText.replace(targetText, fixedSel) : curText;
+    if (!state.aiFixes) state.aiFixes = {};
+    state.aiFixes[page] = nextText;
+    state.aiShowFixed = true;
+    await saveAiFixesForBook();
+    if (window.getSelection) window.getSelection().removeAllRanges();
+    document.getElementById("rHlFab").classList.remove("show");
+    renderReaderPage(false, getScrollPct());
+  } catch (err) {
+    setSyncStatus(err.message || "문장 교정에 실패했습니다.", true);
+    document.getElementById("modalSync").classList.add("open");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "✨ 문장 교정";
+  }
 };
 document.getElementById("rHlDelBtn").onclick = () => {
   if (!_activeHlText || !state.readerBookId) return;
@@ -2343,6 +2501,17 @@ document.getElementById("chkAutoSync").onchange = (e) => {
   localStorage.setItem("lib_auto_sync", e.target.checked ? "1" : "0");
   if (e.target.checked) autoSyncReading(true);
 };
+document.getElementById("chkAutoClean").onchange = (e) => {
+  localStorage.setItem("lib_auto_clean", e.target.checked ? "1" : "0");
+  state.unwrapLines = e.target.checked;
+  localStorage.setItem("lib_unwrap", e.target.checked ? "1" : "0");
+};
+document.getElementById("inpGeminiKey").onchange = (e) => {
+  localStorage.setItem("lib_gemini_key", e.target.value.trim());
+};
+document.getElementById("inpOneAiKey").onchange = (e) => {
+  localStorage.setItem("lib_oneai_key", e.target.value.trim());
+};
 
 /* Duplicate File Cleaner */
 let _dupOnlyExact = true;
@@ -2695,6 +2864,9 @@ applyAppTheme();
   }
   const authed = await handleAuthCallback();
   document.getElementById("chkAutoSync").checked = isAutoSyncOn();
+  document.getElementById("chkAutoClean").checked = isAutoCleanOn();
+  document.getElementById("inpGeminiKey").value = localStorage.getItem("lib_gemini_key") || "";
+  document.getElementById("inpOneAiKey").value = localStorage.getItem("lib_oneai_key") || "";
   updateViewToggle();
   updateDedupBtn();
   updateSortBtns();

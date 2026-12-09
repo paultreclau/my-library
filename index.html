@@ -2643,8 +2643,10 @@ document.getElementById("btnExportKey").onclick = async () => {
   const a = localStorage.getItem("db_access_token") || "";
   const e = localStorage.getItem("db_token_exp") || "0";
   const f = localStorage.getItem("db_folders") || "/e-book 01, /e-book 02";
+  const g = localStorage.getItem("lib_gemini_key") || "";
+  const o = localStorage.getItem("lib_oneai_key") || "";
   if (!k || (!r && !a)) { setSyncStatus("먼저 Safari에서 Dropbox 로그인 연결을 완료해 주세요."); return; }
-  const raw = "MYLIBKEY:" + btoa(unescape(encodeURIComponent(JSON.stringify({ k, r, a, e, f }))));
+  const raw = "MYLIBKEY:" + btoa(unescape(encodeURIComponent(JSON.stringify({ k, r, a, e, f, g, o }))));
   try {
     await navigator.clipboard.writeText(raw);
     setSyncStatus("📤 연결키가 복사되었습니다! 이제 홈 화면 앱에서 [📥 연결키 붙여넣기]를 눌러 주세요.");
@@ -2667,6 +2669,8 @@ document.getElementById("btnImportKey").onclick = async () => {
     if (obj.a) localStorage.setItem("db_access_token", obj.a);
     if (obj.e) localStorage.setItem("db_token_exp", String(obj.e));
     if (obj.f) localStorage.setItem("db_folders", obj.f);
+    if (obj.g !== undefined) { localStorage.setItem("lib_gemini_key", obj.g); const el = document.getElementById("inpGeminiKey"); if (el) el.value = obj.g; }
+    if (obj.o !== undefined) { localStorage.setItem("lib_oneai_key", obj.o); const el = document.getElementById("inpOneAiKey"); if (el) el.value = obj.o; }
     document.getElementById("dbAppKey").value = obj.k || "";
     document.getElementById("dbFolders").value = obj.f || "/e-book 01, /e-book 02";
     setSyncStatus("✅ 연결키 적용 완료! 이제 [🔄 목록 동기화]를 눌러 주세요.");

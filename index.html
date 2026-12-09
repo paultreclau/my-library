@@ -2675,7 +2675,10 @@ document.getElementById("btnImportKey").onclick = async () => {
     if (obj.o !== undefined) { localStorage.setItem("lib_oneai_key", obj.o); const el = document.getElementById("inpOneAiKey"); if (el) el.value = obj.o; }
     document.getElementById("dbAppKey").value = obj.k || "";
     document.getElementById("dbFolders").value = obj.f || "/e-book 01, /e-book 02";
-    setSyncStatus("✅ 연결키 적용 완료! 이제 [🔄 목록 동기화]를 눌러 주세요.");
+    setSyncStatus("✅ 설정 적용 완료! 책 목록과 읽던 기록을 불러오는 중...");
+    await syncDropbox();
+    await autoSyncReading(true);
+    setSyncStatus("✅ 책 목록과 읽던 책·메모까지 모두 불러왔어요!");
   } catch {
     setSyncStatus("연결키 해석에 실패했습니다.");
   }

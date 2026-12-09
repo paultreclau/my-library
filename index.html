@@ -527,43 +527,18 @@
 <!-- Dropbox Sync & Setup Modal -->
 <div class="modal-bg" id="syncModal">
   <div class="modal">
-    <h2>🔗 Dropbox 도서관 연결</h2>
-    <p>모든 목록과 독서기록은 이 아이폰 안에만 저장되며 외부 서버로 전송되지 않습니다.</p>
+    <h2>⚙️ 도서관 설정</h2>
+    <p>모든 목록과 독서기록은 이 기기 안에만 저장됩니다.</p>
 
-    <div class="m-note">
-      <div><strong>Redirect URI (Dropbox 앱 설정에 등록):</strong></div>
-      <div id="redirectShow" style="word-break:break-all;margin:4px 0;font-weight:700;color:var(--ink);"></div>
-      <button type="button" class="btn-sm" id="btnCopyRedirect">📋 주소 복사</button>
+    <div id="syncStatus" class="m-note" style="display:none;"></div>
+
+    <div class="m-row" style="margin-bottom:8px;">
+      <button type="button" class="m-btn pri" id="btnDbSync">🔄 책 목록 동기화</button>
+      <button type="button" class="m-btn" id="btnForceReload">🔄 새로고침</button>
     </div>
-
-    <div class="m-field">
-      <label class="m-label" for="dbAppKey">Dropbox App Key</label>
-      <input type="text" class="m-inp" id="dbAppKey" placeholder="예: abc123def456ghi" autocomplete="off">
-    </div>
-
-    <div class="m-field">
-      <label class="m-label" for="dbFolders">스캔 폴더 (쉼표 구분)</label>
-      <input type="text" class="m-inp" id="dbFolders" value="/e-book 01, /e-book 02">
-    </div>
-
-    <div class="m-field">
-      <label class="m-label" style="display:flex;align-items:center;justify-content:space-between;cursor:pointer;">
-        <span>🔄 기기 간 자동 동기화 (아이폰 ↔ 아이패드)</span>
-        <input type="checkbox" id="chkAutoSync" checked style="accent-color:var(--accent);width:18px;height:18px;">
-      </label>
-    </div>
-
-    <div class="m-field">
-      <label class="m-label" style="display:flex;align-items:center;justify-content:space-between;cursor:pointer;">
-        <span>🧹 책 열 때 줄바꿈·공백 자동 정리 (무료)</span>
-        <input type="checkbox" id="chkAutoClean" checked style="accent-color:var(--accent);width:18px;height:18px;">
-      </label>
-    </div>
-
-    <div class="m-field">
-      <label class="m-label">✨ AI 문장 교정 API 키 (이 기기 브라우저에만 저장)</label>
-      <input type="password" class="m-input" id="inpGeminiKey" placeholder="Google AI Studio 키 (1순위 · AIza...)" style="margin-bottom:6px;" autocomplete="off">
-      <input type="password" class="m-input" id="inpOneAiKey" placeholder="One AI 키 (백업용 · sk-...)" autocomplete="off">
+    <div class="m-row" style="margin-bottom:14px;">
+      <button type="button" class="m-btn" id="btnExportKey">📤 설정 전체 복사</button>
+      <button type="button" class="m-btn" id="btnImportKey">📥 한 번에 넣기</button>
     </div>
 
     <div class="m-field">
@@ -576,28 +551,55 @@
       </div>
     </div>
 
-    <div id="syncStatus" class="m-note" style="display:none;"></div>
+    <div class="m-field">
+      <label class="m-label" style="display:flex;align-items:center;justify-content:space-between;cursor:pointer;">
+        <span>🔄 기기 간 자동 동기화 (아이폰 ↔ 아이패드)</span>
+        <input type="checkbox" id="chkAutoSync" checked style="accent-color:var(--accent);width:18px;height:18px;">
+      </label>
+    </div>
 
-    <div class="m-row" style="margin-bottom:8px;">
-      <button type="button" class="m-btn pri" id="btnDbSync">🔄 목록 동기화</button>
-      <button type="button" class="m-btn" id="btnDupClean">🧹 Dropbox 중복 파일 정리</button>
+    <div class="m-field">
+      <label class="m-label" style="display:flex;align-items:center;justify-content:space-between;cursor:pointer;">
+        <span>🧹 책 열 때 줄바꿈·공백 자동 정리</span>
+        <input type="checkbox" id="chkAutoClean" checked style="accent-color:var(--accent);width:18px;height:18px;">
+      </label>
     </div>
-    <div class="m-row" style="margin-bottom:8px;">
-      <button type="button" class="m-btn" id="btnForceReload">🔄 앱 화면 새로고침</button>
-      <button type="button" class="m-btn" id="btnDbConnect">🔑 Dropbox 재연결</button>
+
+    <div class="m-field">
+      <label class="m-label">✨ AI 문장 교정 API 키</label>
+      <input type="password" class="m-inp" id="inpGeminiKey" placeholder="Google AI Studio 키 (1순위 · AIza...)" style="margin-bottom:6px;" autocomplete="off">
+      <input type="password" class="m-inp" id="inpOneAiKey" placeholder="One AI 키 (선택 백업 · sk-...)" autocomplete="off">
     </div>
-    <div class="m-row" style="margin-bottom:8px;">
-      <button type="button" class="m-btn" id="btnExportKey">📤 연결키 복사</button>
-      <button type="button" class="m-btn" id="btnImportKey">📥 연결키 붙여넣기</button>
-    </div>
-    <div class="m-row" style="margin-bottom:8px;">
-      <button type="button" class="m-btn" id="btnBackupDb">☁️ 기록 수동 백업</button>
-      <button type="button" class="m-btn" id="btnRestoreDb">⬇️ 기록 수동 복원</button>
-    </div>
-    <div class="m-row">
-      <button type="button" class="m-btn" id="btnDbDisconnect" style="color:#dc2626;">연결 해제</button>
-      <button type="button" class="m-btn" id="btnCloseModal">닫기</button>
-    </div>
+
+    <details style="margin:12px 0;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg);">
+      <summary style="font-size:13px;font-weight:700;color:var(--sub);cursor:pointer;">🔧 Dropbox 연결 · 백업 · 중복 파일 정리</summary>
+      <div style="margin-top:12px;">
+        <div class="m-note">
+          <div><strong>Redirect URI (Dropbox 앱 설정):</strong></div>
+          <div id="redirectShow" style="word-break:break-all;margin:4px 0;font-weight:700;color:var(--ink);"></div>
+          <button type="button" class="btn-sm" id="btnCopyRedirect">📋 주소 복사</button>
+        </div>
+        <div class="m-field">
+          <label class="m-label" for="dbAppKey">Dropbox App Key</label>
+          <input type="text" class="m-inp" id="dbAppKey" placeholder="예: abc123def456ghi" autocomplete="off">
+        </div>
+        <div class="m-field">
+          <label class="m-label" for="dbFolders">스캔 폴더 (쉼표 구분)</label>
+          <input type="text" class="m-inp" id="dbFolders" value="/e-book 01, /e-book 02">
+        </div>
+        <div class="m-row" style="margin-bottom:8px;">
+          <button type="button" class="m-btn" id="btnDupClean">🧹 중복 파일 정리</button>
+          <button type="button" class="m-btn" id="btnDbConnect">🔑 Dropbox 재연결</button>
+        </div>
+        <div class="m-row" style="margin-bottom:8px;">
+          <button type="button" class="m-btn" id="btnBackupDb">☁️ 수동 백업</button>
+          <button type="button" class="m-btn" id="btnRestoreDb">⬇️ 수동 복원</button>
+        </div>
+        <button type="button" class="m-btn" id="btnDbDisconnect" style="width:100%;color:#dc2626;">Dropbox 연결 해제</button>
+      </div>
+    </details>
+
+    <button type="button" class="m-btn pri" id="btnCloseModal" style="width:100%;">닫기</button>
   </div>
 </div>
 

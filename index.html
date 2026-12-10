@@ -2284,7 +2284,7 @@ document.getElementById("rAiFixBtn").onclick = async () => {
     renderReaderPage(false, getScrollPct());
   } catch (err) {
     setSyncStatus(err.message || "AI 교정에 실패했습니다.", true);
-    document.getElementById("modalSync").classList.add("open");
+    document.getElementById("syncModal").classList.add("open");
   } finally {
     btn.disabled = false;
   }
@@ -2310,7 +2310,7 @@ document.getElementById("rSelAiFixBtn").onclick = async () => {
     renderReaderPage(false, getScrollPct());
   } catch (err) {
     setSyncStatus(err.message || "문장 교정에 실패했습니다.", true);
-    document.getElementById("modalSync").classList.add("open");
+    document.getElementById("syncModal").classList.add("open");
   } finally {
     btn.disabled = false;
     btn.textContent = "✨ 문장 교정";
@@ -2333,6 +2333,9 @@ function closeReader() {
   clearTimeout(_scrollSaveTimer);
   saveCurrentScroll();
   state.readerBookId = null;
+  document.getElementById("rMorePop")?.classList.remove("open");
+  document.getElementById("rFontDrawer")?.classList.remove("open");
+  document.getElementById("rNoteDrawer")?.classList.remove("open");
   document.getElementById("reader").classList.remove("open");
   if (state.tab === "browse") renderBooks();
   else if (state.tab === "log") renderLogs();
@@ -2444,7 +2447,12 @@ _rBody.addEventListener("touchend", e => {
     const x = e.changedTouches[0].clientX;
     if (x < w * 0.24) { if (state.readerPage > 1) { state.readerPage--; renderReaderPage(); } }
     else if (x > w * 0.76) { if (state.readerPage < state.readerTotalPages) { state.readerPage++; renderReaderPage(); } }
-    else { state.focusMode = !state.focusMode; document.getElementById("reader").classList.toggle("focus", state.focusMode); }
+    else {
+      document.getElementById("rMorePop")?.classList.remove("open");
+      document.getElementById("rFontDrawer")?.classList.remove("open");
+      document.getElementById("rNoteDrawer")?.classList.remove("open");
+      state.focusMode = !state.focusMode; document.getElementById("reader").classList.toggle("focus", state.focusMode);
+    }
   }
 }, { passive: true });
 
@@ -2498,10 +2506,12 @@ document.getElementById("rFamBtns").onclick = (e) => {
   applyReaderFont();
 };
 document.getElementById("rFontToggle").onclick = () => {
+  document.getElementById("rMorePop")?.classList.remove("open");
   document.getElementById("rNoteDrawer").classList.remove("open");
   document.getElementById("rFontDrawer").classList.toggle("open");
 };
 document.getElementById("rNoteToggle").onclick = () => {
+  document.getElementById("rMorePop")?.classList.remove("open");
   document.getElementById("rFontDrawer").classList.remove("open");
   document.getElementById("rNoteDrawer").classList.toggle("open");
 };

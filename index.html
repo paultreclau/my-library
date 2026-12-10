@@ -13,74 +13,62 @@
 <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Noto+Sans+KR:wght@400;700&family=Noto+Serif+KR:wght@400;700&display=swap" rel="stylesheet">
 <style>
   :root {
-    --bg: #f8f4ea;
+    --bg: #f9f8f6;
+    --surface: #ffffff;
+    --surface-2: #efeee9;
     --card: #ffffff;
-    --card-2: #efe9d8;
-    --ink: #1f1d1a;
-    --sub: #767067;
-    --line: #e2dccb;
-    --accent: #7d291c;
+    --card-2: #efeee9;
+    --ink: #1c1c1e;
+    --sub: #6c6c70;
+    --line: rgba(60, 60, 67, 0.12);
+    --accent: #007aff;
     --accent-ink: #ffffff;
-    --accent-bg: rgba(125, 41, 28, 0.10);
-    --green: #166534;
-    --green-bg: rgba(22, 101, 52, 0.11);
-    --blue: #1e40af;
-    --blue-bg: rgba(30, 64, 175, 0.10);
-    --orange: #9a3412;
-    --orange-bg: rgba(154, 52, 18, 0.10);
-    --nav-bg: rgba(255, 255, 255, 0.88);
-    --shadow: 0 2px 10px rgba(31, 29, 26, 0.05);
+    --accent-bg: rgba(0, 122, 255, 0.11);
+    --green: #16a34a;
+    --green-bg: rgba(22, 163, 74, 0.12);
+    --blue: #007aff;
+    --blue-bg: rgba(0, 122, 255, 0.11);
+    --orange: #d97706;
+    --orange-bg: rgba(217, 119, 6, 0.12);
+    --nav-bg: rgba(255, 255, 255, 0.82);
+    --shadow: 0 2px 12px rgba(0, 0, 0, 0.05);
   }
   @media (prefers-color-scheme: dark) {
     :root:not([data-app-theme="paper"]):not([data-app-theme="light"]) {
-      --bg: #141310;
-      --card: #1e1c18;
-      --card-2: #282520;
-      --ink: #f3efe6;
-      --sub: #a8a298;
-      --line: #322e28;
-      --accent: #d48978;
-      --accent-ink: #141310;
-      --accent-bg: rgba(212, 137, 120, 0.16);
-      --green: #4ade80;
-      --green-bg: rgba(74, 222, 128, 0.14);
-      --blue: #60a5fa;
-      --blue-bg: rgba(96, 165, 250, 0.15);
-      --orange: #fbbf24;
-      --orange-bg: rgba(251, 191, 36, 0.15);
-      --nav-bg: rgba(30, 28, 24, 0.88);
-      --shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+      --bg: #000000;
+      --surface: #1c1c1e;
+      --surface-2: #2c2c2e;
+      --card: #1c1c1e;
+      --card-2: #2c2c2e;
+      --ink: #ffffff;
+      --sub: #8e8e93;
+      --line: rgba(255, 255, 255, 0.12);
+      --accent: #0a84ff;
+      --accent-ink: #ffffff;
+      --accent-bg: rgba(10, 132, 255, 0.18);
+      --green: #30d158;
+      --green-bg: rgba(48, 209, 88, 0.16);
+      --blue: #0a84ff;
+      --blue-bg: rgba(10, 132, 255, 0.18);
+      --orange: #ff9f0a;
+      --orange-bg: rgba(255, 159, 10, 0.18);
+      --nav-bg: rgba(28, 28, 30, 0.82);
+      --shadow: 0 4px 18px rgba(0, 0, 0, 0.5);
     }
   }
   :root[data-app-theme="light"] {
-    --bg: #ffffff;
-    --card: #f8f8f7;
-    --card-2: #efeeec;
-    --ink: #1c1917;
-    --sub: #767067;
-    --line: #e5e5e3;
-    --accent: #7d291c;
-    --accent-ink: #ffffff;
-    --nav-bg: rgba(248, 248, 247, 0.9);
+    --bg: #f9f8f6; --surface: #ffffff; --surface-2: #efeee9;
+    --card: #ffffff; --card-2: #efeee9; --ink: #1c1c1e; --sub: #6c6c70;
+    --line: rgba(60, 60, 67, 0.12); --accent: #007aff; --accent-ink: #ffffff;
+    --nav-bg: rgba(255, 255, 255, 0.82);
   }
   :root[data-app-theme="dark"] {
-    --bg: #141310;
-    --card: #1e1c18;
-    --card-2: #282520;
-    --ink: #f3efe6;
-    --sub: #a8a298;
-    --line: #322e28;
-    --accent: #d48978;
-    --accent-ink: #141310;
-    --accent-bg: rgba(212, 137, 120, 0.16);
-    --green: #4ade80;
-    --green-bg: rgba(74, 222, 128, 0.14);
-    --blue: #60a5fa;
-    --blue-bg: rgba(96, 165, 250, 0.15);
-    --orange: #fbbf24;
-    --orange-bg: rgba(251, 191, 36, 0.15);
-    --nav-bg: rgba(30, 28, 24, 0.88);
-    --shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+    --bg: #000000; --surface: #1c1c1e; --surface-2: #2c2c2e;
+    --card: #1c1c1e; --card-2: #2c2c2e; --ink: #ffffff; --sub: #8e8e93;
+    --line: rgba(255, 255, 255, 0.12); --accent: #0a84ff; --accent-ink: #ffffff;
+    --accent-bg: rgba(10, 132, 255, 0.18); --green: #30d158; --green-bg: rgba(48, 209, 88, 0.16);
+    --blue: #0a84ff; --blue-bg: rgba(10, 132, 255, 0.18); --orange: #ff9f0a; --orange-bg: rgba(255, 159, 10, 0.18);
+    --nav-bg: rgba(28, 28, 30, 0.82); --shadow: 0 4px 18px rgba(0, 0, 0, 0.5);
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   body {
@@ -407,6 +395,62 @@
     border: 1px solid rgba(128,128,128,.3); background: rgba(255,255,255,.15);
     color: inherit; font-family: Pretendard, sans-serif; font-size: 16px;
   }
+
+  .book-card-row { display: flex; gap: 13px; align-items: flex-start; margin-bottom: 10px; }
+  .book-cover {
+    position: relative; flex: 0 0 auto; width: 58px; height: 84px;
+    border-radius: 7px 9px 9px 7px; overflow: hidden;
+    padding: 8px 6px 6px 9px; display: flex; flex-direction: column; justify-content: space-between;
+    color: #fff; box-shadow: 0 3px 10px rgba(0,0,0,.22), inset 4px 0 6px rgba(0,0,0,.25);
+    user-select: none;
+  }
+  .book-cover::before {
+    content: ""; position: absolute; left: 4px; top: 0; bottom: 0; width: 1.5px;
+    background: rgba(255,255,255,.22);
+  }
+  .bc-title {
+    font-size: 9.5px; font-weight: 800; line-height: 1.25; letter-spacing: -0.02em;
+    display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden;
+    word-break: break-word; text-shadow: 0 1px 2px rgba(0,0,0,.35);
+  }
+  .bc-author { font-size: 8px; opacity: .82; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .book-card-info { flex: 1; min-width: 0; }
+  .reader.theme-dark { background: #000000 !important; color: #f2f2f7 !important; }
+  .reader.theme-light { background: #f9f8f6 !important; color: #1c1c1e !important; }
+  .r-bar {
+    margin: 10px 12px 0 !important; padding: 10px 14px !important; border-radius: 999px !important;
+    background: rgba(255,255,255,.82) !important; backdrop-filter: saturate(180%) blur(22px) !important;
+    -webkit-backdrop-filter: saturate(180%) blur(22px) !important;
+    border: 1px solid rgba(128,128,128,.16) !important; box-shadow: 0 6px 22px rgba(0,0,0,.08) !important;
+  }
+  .reader.theme-dark .r-bar, .reader.theme-dark .r-foot {
+    background: rgba(28,28,30,.82) !important; border-color: rgba(255,255,255,.12) !important;
+    box-shadow: 0 8px 28px rgba(0,0,0,.52) !important;
+  }
+  .r-foot {
+    margin: 0 12px 10px !important; padding: 12px 14px !important; border-radius: 24px !important;
+    background: rgba(255,255,255,.84) !important; backdrop-filter: saturate(180%) blur(24px) !important;
+    -webkit-backdrop-filter: saturate(180%) blur(24px) !important;
+    border: 1px solid rgba(128,128,128,.18) !important; box-shadow: 0 10px 30px rgba(0,0,0,.12) !important;
+  }
+  .r-chip-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; width: 100%; }
+  .r-chip-btn {
+    border: 1px solid rgba(128,128,128,.22); background: rgba(128,128,128,.10);
+    color: inherit; font-family: Pretendard, sans-serif; font-size: 12px; font-weight: 700;
+    padding: 9px 4px; border-radius: 999px; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; gap: 4px; white-space: nowrap;
+  }
+  .r-more-pop {
+    display: none; position: fixed; top: 64px; right: 16px; z-index: 1005;
+    width: 220px; padding: 12px; border-radius: 18px;
+    background: rgba(255,255,255,.94); color: #1c1c1e;
+    backdrop-filter: saturate(180%) blur(24px); -webkit-backdrop-filter: saturate(180%) blur(24px);
+    border: 1px solid rgba(128,128,128,.2); box-shadow: 0 12px 32px rgba(0,0,0,.18);
+    flex-direction: column; gap: 8px; font-size: 12.5px;
+  }
+  .reader.theme-dark .r-more-pop { background: rgba(34,34,36,.94); color: #f2f2f7; border-color: rgba(255,255,255,.14); }
+  .r-more-pop.open { display: flex; }
+
 </style>
 </head>
 <body>
@@ -627,16 +671,23 @@
 <!-- Reader Overlay -->
 <div class="reader" id="reader">
   <div class="r-bar">
-    <button type="button" class="r-btn" id="rClose">← 서재</button>
+    <button type="button" class="r-btn" id="rClose">‹ 서재</button>
     <div class="r-title" id="rTitle">책 제목</div>
-    <div class="r-tools">
+    <div class="r-tools" style="gap:6px;">
       <button type="button" class="r-btn" id="rBookmarkBtn" title="이 위치 북마크">🔖</button>
-      <button type="button" class="r-btn" id="rUnwrapBtn" title="문장 줄바꿈 정리">줄정리</button>
-      <button type="button" class="r-btn" id="rEncBtn" title="글자 깨짐 시 인코딩 전환">인코딩</button>
-      <button type="button" class="r-btn" id="rAiFixBtn" title="현재 구간 AI 오타·띄어쓰기 교정">✨ 교정</button>
-      <button type="button" class="r-btn" id="rTheme">테마</button>
-      <button type="button" class="r-btn" id="rFontToggle">Aa 서체</button>
-      <button type="button" class="r-btn" id="rNoteToggle">📝 메모</button>
+      <button type="button" class="r-btn" id="rFontToggle">Aa</button>
+      <button type="button" class="r-btn" id="rMoreToggle" onclick="document.getElementById('rFontDrawer').classList.remove('open');document.getElementById('rNoteDrawer').classList.remove('open');document.getElementById('rMorePop').classList.toggle('open')">···</button>
+    </div>
+  </div>
+  <div class="r-more-pop" id="rMorePop">
+    <button type="button" class="r-btn" id="rAiFixBtn" style="width:100%;text-align:left;">✨ 현재 페이지 AI 교정</button>
+    <div style="display:flex;gap:6px;">
+      <button type="button" class="r-btn" id="rPrev" style="flex:1;">◀ 이전</button>
+      <button type="button" class="r-btn" id="rNext" style="flex:1;">다음 ▶</button>
+    </div>
+    <div style="display:flex;align-items:center;gap:6px;">
+      <input type="number" class="r-page-inp" id="rPageInp" min="1" value="1" style="flex:1;">
+      <button type="button" class="r-btn" id="rGo">이동</button>
     </div>
   </div>
   <div class="r-note-drawer" id="rFontDrawer">
@@ -702,14 +753,14 @@
     <div class="r-slider-row">
       <input type="range" class="r-slider" id="rSlider" min="1" max="1" value="1">
     </div>
-    <div class="r-nav-row">
-      <button type="button" class="r-btn" id="rPrev">◀ 이전</button>
-      <div class="r-jump">
-        <input type="number" class="r-page-inp" id="rPageInp" min="1" value="1">
-        <span id="rPageInfo">/ 1 (0%)</span>
-        <button type="button" class="r-btn" id="rGo">이동</button>
-      </div>
-      <button type="button" class="r-btn" id="rNext">다음 ▶</button>
+    <div style="text-align:center;font-size:12px;font-weight:600;opacity:.78;" onclick="document.getElementById('rMorePop').classList.toggle('open')">
+      <span id="rPageInfo">/ 1 (0%)</span>
+    </div>
+    <div class="r-chip-grid">
+      <button type="button" class="r-chip-btn" id="rUnwrapBtn" title="문장 줄바꿈 정리">≡ 줄정리</button>
+      <button type="button" class="r-chip-btn" id="rEncBtn" title="글자 깨짐 시 인코딩 전환">✨ 인코딩</button>
+      <button type="button" class="r-chip-btn" id="rTheme">◐ 테마</button>
+      <button type="button" class="r-chip-btn" id="rNoteToggle">📝 메모</button>
     </div>
   </div>
 </div>
@@ -757,6 +808,25 @@ const state = {
   lineHeight: Number(localStorage.getItem("lib_lh") || 1.85),
   themeIdx: Number(localStorage.getItem("lib_theme") || 0)
 };
+
+
+function coverPalette(seed) {
+  const pals = [
+    "linear-gradient(155deg,#1d3557,#457b9d)",
+    "linear-gradient(155deg,#3d2c2e,#7d4f50)",
+    "linear-gradient(155deg,#1b4332,#40916c)",
+    "linear-gradient(155deg,#312e81,#4f46e5)",
+    "linear-gradient(155deg,#4a1d41,#8b3a62)",
+    "linear-gradient(155deg,#2b2d42,#5c6378)",
+    "linear-gradient(155deg,#5f370e,#9c6644)"
+  ];
+  let h = 0;
+  for (let i = 0; i < (seed || "").length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0;
+  return pals[h % pals.length];
+}
+function renderBookCoverHtml(title, author, ext) {
+  return `<div class="book-cover" style="background:${coverPalette((title||"")+(author||""))}"><div class="bc-title">${esc(title)}</div><div class="bc-author">${esc(author || (ext||"").toUpperCase())}</div></div>`;
+}
 
 function esc(s) {
   return String(s || "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
@@ -1235,7 +1305,12 @@ function renderBooks() {
             ${m.author ? `<span class="pill orange">${esc(m.author)}</span>` : ""}
             <span class="pill gray">${esc((it.ext || "").toUpperCase())} · ${esc(m.estPages)}</span>
           </div>
+          <div class="book-card-row" style="margin-top:6px;">
+        ${renderBookCoverHtml(m.title, m.author, bObj.ext || it.ext)}
+        <div class="book-card-info">
           <div class="book-title">${esc(m.title)}</div>
+        </div>
+      </div>
           <div class="card-foot">
             <button type="button" class="btn-sm read" onclick="restoreFromTrash('${esc(it.book_id)}')">↩️ 복원</button>
             <button type="button" class="btn-sm" style="color:#dc2626;" onclick="hardDeleteFromTrash('${esc(it.book_id)}')">❌ 완전삭제</button>
@@ -1335,14 +1410,24 @@ function renderBooks() {
     const authorPill = m.author ? `<button type="button" class="pill orange" onclick="filterByAuthorBadge('${esc(m.author)}')">${esc(m.author)}</button>` : "";
     return `
       <div class="card">
-        <div class="badges">
-          <button type="button" class="pill accent" onclick="filterByCategoryBadge('${esc(catName)}')">${esc(catName)}</button>
-          ${authorPill}
-          <span class="pill gray">${esc((it.ext || "").toUpperCase())} · ${esc(m.estPages)}</span>
-          ${stPill}
+        <div class="book-card-row">
+          ${renderBookCoverHtml(m.title, m.author, it.ext)}
+          <div class="book-card-info">
+            <div class="badges">
+              <button type="button" class="pill accent" onclick="filterByCategoryBadge('${esc(catName)}')">${esc(catName)}</button>
+              ${authorPill}
+              <span class="pill gray">${esc((it.ext || "").toUpperCase())} · ${esc(m.estPages)}</span>
+              ${stPill}
+            </div>
+            <div class="book-card-row" style="margin-top:6px;">
+        ${renderBookCoverHtml(m.title, m.author, bObj.ext || it.ext)}
+        <div class="book-card-info">
+          <div class="book-title">${esc(m.title)}</div>
         </div>
-        <div class="book-title">${esc(m.title)}</div>
-        <button type="button" class="book-meta" onclick="filterByFolderBadge('${esc(it.subfolder || it.folder)}')" style="border:none;background:none;padding:0;text-align:left;font-family:inherit;cursor:pointer;display:block;width:100%;" title="같은 폴더 책 모아보기">${esc(it.folder)}${it.subfolder ? " / " + esc(it.subfolder) : ""}</button>
+      </div>
+            <button type="button" class="book-meta" onclick="filterByFolderBadge('${esc(it.subfolder || it.folder)}')" style="border:none;background:none;padding:0;text-align:left;font-family:inherit;cursor:pointer;display:block;width:100%;" title="같은 폴더 책 모아보기">${esc(it.folder)}${it.subfolder ? " / " + esc(it.subfolder) : ""}</button>
+          </div>
+        </div>
         <div class="card-foot">
           <button type="button" class="btn-sm read" onclick="openReader('${esc(it.id)}', ${r.last_page || 1})">📖 바로 읽기</button>
           <div style="display:flex;gap:5px;">

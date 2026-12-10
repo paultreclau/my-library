@@ -1312,11 +1312,7 @@ function renderBooks() {
             <span class="pill gray">${esc((it.ext || "").toUpperCase())} · ${esc(m.estPages)}</span>
           </div>
           <div class="book-card-row" style="margin-top:6px;">
-        ${renderBookCoverHtml(m.title, m.author, bObj.ext || it.ext)}
-        <div class="book-card-info">
           <div class="book-title">${esc(m.title)}</div>
-        </div>
-      </div>
           <div class="card-foot">
             <button type="button" class="btn-sm read" onclick="restoreFromTrash('${esc(it.book_id)}')">↩️ 복원</button>
             <button type="button" class="btn-sm" style="color:#dc2626;" onclick="hardDeleteFromTrash('${esc(it.book_id)}')">❌ 완전삭제</button>
@@ -1425,12 +1421,7 @@ function renderBooks() {
               <span class="pill gray">${esc((it.ext || "").toUpperCase())} · ${esc(m.estPages)}</span>
               ${stPill}
             </div>
-            <div class="book-card-row" style="margin-top:6px;">
-        ${renderBookCoverHtml(m.title, m.author, bObj.ext || it.ext)}
-        <div class="book-card-info">
-          <div class="book-title">${esc(m.title)}</div>
-        </div>
-      </div>
+            <div class="book-title">${esc(m.title)}</div>
             <button type="button" class="book-meta" onclick="filterByFolderBadge('${esc(it.subfolder || it.folder)}')" style="border:none;background:none;padding:0;text-align:left;font-family:inherit;cursor:pointer;display:block;width:100%;" title="같은 폴더 책 모아보기">${esc(it.folder)}${it.subfolder ? " / " + esc(it.subfolder) : ""}</button>
           </div>
         </div>
@@ -1471,16 +1462,21 @@ function renderLogs() {
     const stBtnLabel = it.status === "done" ? "↩ 읽는 중" : "✓ 완독";
     return `
     <div class="card">
-      <div class="badges" style="justify-content:space-between;align-items:center;">
-        <div style="display:flex;flex-wrap:wrap;gap:5px;">
-          ${stBadge}
-          ${m.author ? `<button type="button" class="pill orange" onclick="filterByAuthorBadge('${esc(m.author)}')">${esc(m.author)}</button>` : ""}
-          <span class="pill gray">${esc((it.ext || "").toUpperCase())} · ${esc(m.estPages)} · ${it.progress_pct || 0}%</span>
-          ${it.rating ? `<span class="pill orange">${"★".repeat(it.rating)}</span>` : ""}
+      <div class="book-card-row">
+        ${renderBookCoverHtml(m.title, m.author, bObj.ext || it.ext)}
+        <div class="book-card-info">
+          <div class="badges" style="justify-content:space-between;align-items:center;">
+            <div style="display:flex;flex-wrap:wrap;gap:5px;">
+              ${stBadge}
+              ${m.author ? `<button type="button" class="pill orange" onclick="filterByAuthorBadge('${esc(m.author)}')">${esc(m.author)}</button>` : ""}
+              <span class="pill gray">${esc((it.ext || "").toUpperCase())} · ${esc(m.estPages)} · ${it.progress_pct || 0}%</span>
+              ${it.rating ? `<span class="pill orange">${"★".repeat(it.rating)}</span>` : ""}
+            </div>
+            <span style="font-size:11px;color:var(--sub);">${esc(fmtDt(it.updated_at))}</span>
+          </div>
+          <div class="book-title">${esc(m.title)}</div>
         </div>
-        <span style="font-size:11px;color:var(--sub);">${esc(fmtDt(it.updated_at))}</span>
       </div>
-      <div class="book-title">${esc(m.title)}</div>
       <div class="card-foot">
         <div style="display:flex;gap:5px;flex-wrap:wrap;">
           <button type="button" class="btn-sm read" onclick="openReader('${esc(it.book_id)}', ${it.last_page || 1})">📖 이어 읽기 (${it.last_page || 1}p)</button>
@@ -1586,16 +1582,21 @@ function renderFavs() {
     const m = extractBookMeta(bObj);
     return `
     <div class="card">
-      <div class="badges" style="justify-content:space-between;align-items:center;">
-        <div style="display:flex;flex-wrap:wrap;gap:5px;">
-          <span class="pill orange">⭐ 즐겨찾기</span>
-          ${m.author ? `<button type="button" class="pill orange" onclick="filterByAuthorBadge('${esc(m.author)}')">${esc(m.author)}</button>` : ""}
-          <span class="pill gray">${esc((it.ext || "").toUpperCase())} · ${esc(m.estPages)}${it.status === "reading" || it.status === "done" ? ` · ${it.progress_pct || 0}%` : ""}</span>
-          ${it.rating ? `<span class="pill orange">${"★".repeat(it.rating)}</span>` : ""}
+      <div class="book-card-row">
+        ${renderBookCoverHtml(m.title, m.author, bObj.ext || it.ext)}
+        <div class="book-card-info">
+          <div class="badges" style="justify-content:space-between;align-items:center;">
+            <div style="display:flex;flex-wrap:wrap;gap:5px;">
+              <span class="pill orange">⭐ 즐겨찾기</span>
+              ${m.author ? `<button type="button" class="pill orange" onclick="filterByAuthorBadge('${esc(m.author)}')">${esc(m.author)}</button>` : ""}
+              <span class="pill gray">${esc((it.ext || "").toUpperCase())} · ${esc(m.estPages)}${it.status === "reading" || it.status === "done" ? ` · ${it.progress_pct || 0}%` : ""}</span>
+              ${it.rating ? `<span class="pill orange">${"★".repeat(it.rating)}</span>` : ""}
+            </div>
+            <span style="font-size:11px;color:var(--sub);">${esc(fmtDt(it.updated_at))}</span>
+          </div>
+          <div class="book-title">${esc(m.title)}</div>
         </div>
-        <span style="font-size:11px;color:var(--sub);">${esc(fmtDt(it.updated_at))}</span>
       </div>
-      <div class="book-title">${esc(m.title)}</div>
       <div class="card-foot">
         <button type="button" class="btn-sm read" onclick="openReader('${esc(it.book_id)}', ${it.last_page || 1})">📖 바로 읽기</button>
         <button type="button" class="btn-sm" data-fav="1" onclick="toggleFav('${esc(it.book_id)}', this)">☆ 해제</button>

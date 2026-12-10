@@ -1105,8 +1105,11 @@ function setSyncStatus(msg) {
 }
 
 async function syncDropbox(forceFull = false) {
+  try {
   const tok = await getValidToken();
   if (!tok) { openSyncModal("먼저 Dropbox 로그인을 연결해 주세요."); return; }
+  if (!state.books.length) forceFull = true;
+  setSyncStatus("Dropbox 폴더 확인 중...");
   const inputFolders = document.getElementById("dbFolders")?.value?.trim();
   if (inputFolders) localStorage.setItem("db_folders", inputFolders);
   const folders = (localStorage.getItem("db_folders") || "/e-book 01, /e-book 02")
@@ -1218,6 +1221,9 @@ async function syncDropbox(forceFull = false) {
   localStorage.setItem("db_last_sync", nowStr);
   await reloadLocalData();
   setSyncStatus(`마지막 동기화: ${nowStr} (${state.books.length.toLocaleString()}권)`);
+  } catch (e) {
+    setSyncStatus("동기화 오류: " + (e?.message || String(e)));
+  }
 }
 
 /* Load Local Catalog + Reading Log */
